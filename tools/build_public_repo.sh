@@ -15,10 +15,17 @@
 #
 # WHAT IS COPIED
 #   public_release/   hand-authored public files (README, LICENSE, NOTICE, ...)
-#   dev/              all scripts (authored by us)
+#   dev/              all scripts (authored by us), including dev/_skimage_shim/
+#                     (our own equivalent implementation of skimage.draw.polygon /
+#                     pytorch_lightning.Metric — it produced the published collision
+#                     numbers on a machine without those packages)
 #   docs/             all reports + figures (authored by us)
-#   results/a100-sft/ inference outputs (authored by us)
+#   results/a100-sft/ inference outputs (authored by us) + the official-pipeline
+#                     metrics and the GT-equivalence audit
 #   configs/          our training config only
+#
+# WHAT IS NOT COPIED
+#   dev/00-learn/     internal notes (not part of the reproduction)
 #
 # WHAT IS NOT COPIED
 #   LLaMA-Factory/    becomes a submodule (Apache-2.0, pinned upstream)
@@ -63,6 +70,7 @@ fi
 # --- copy hand-authored public files ---
 cp "$SRC"/public_release/README.md \
    "$SRC"/public_release/REPRODUCE.md \
+   "$SRC"/public_release/AUDIT_ADDENDUM.md \
    "$SRC"/public_release/LICENSE \
    "$SRC"/public_release/NOTICE \
    "$SRC"/public_release/CITATION.cff \
@@ -72,6 +80,7 @@ cp "$SRC"/public_release/README.md \
    "$DST"/ 2>/dev/null || {
      # .gitignore may be absent; copy the rest regardless
      cp "$SRC"/public_release/README.md "$SRC"/public_release/REPRODUCE.md \
+        "$SRC"/public_release/AUDIT_ADDENDUM.md \
         "$SRC"/public_release/LICENSE "$SRC"/public_release/NOTICE \
         "$SRC"/public_release/CITATION.cff "$SRC"/public_release/requirements.txt \
         "$SRC"/public_release/.gitmodules "$DST"/
@@ -79,14 +88,22 @@ cp "$SRC"/public_release/README.md \
 
 # --- copy our own material ---
 mkdir -p "$DST/dev" "$DST/docs" "$DST/results" "$DST/configs" "$DST/tools"
+# dev/_skimage_shim/ IS shipped: it is our own code and it is what produced the
+# published collision numbers on a machine without scikit-image/pytorch_lightning.
+# dev/00-learn/ is NOT shipped: internal notes, not part of the reproduction.
 rsync -a --exclude '__pycache__' --exclude '*.pyc' --exclude '*.old.*' \
-      --exclude '_skimage_shim/' --exclude '00-learn/' \
+      --exclude '00-learn/' --exclude '04-tmux-id.md' \
       "$SRC/dev/" "$DST/dev/"
 rsync -a --exclude '__pycache__' \
       "$SRC/docs/" "$DST/docs/"
 rsync -a --exclude 'val_cot_motion_enriched.json' \
           --exclude 'figures_official/' \
       "$SRC/results/a100-sft/" "$DST/results/a100-sft/"
+# 官方 pipeline 复算产物（官方 GT 口径 L2 + 碰撞率）与 GT 等价性核对结果
+for f in metrics_official_convention.json gt_equivalence.json; do
+  [ -f "$SRC/results/official_metrics_local/$f" ] && \
+    cp "$SRC/results/official_metrics_local/$f" "$DST/results/a100-sft/$f"
+done
 cp "$SRC/configs/sft_full_a100_fulldata.yaml" "$DST/configs/"
 cp "$SRC/tools/build_public_repo.sh" "$DST/tools/"
 

@@ -20,10 +20,15 @@
 > 独立验证：`ST-P3@3s` 必须恒等于 `ADE`（都是 6 点均值）。
 > 正确值：**ST-P3 0.185 / 0.404 / 0.752，Avg 0.447**；UniAD 0.262 / 0.775 / 1.707，Avg 0.915。
 >
+> ⚠️ **2026-11-10 再补充（GT 口径）**：上面这组值是**本项目 label GT** 口径。
+> 换成官方 `tools/data/metrics/gt_traj.pkl` 后为 **ST-P3 0.209 / 0.444 / 0.809，Avg 0.487**；
+> UniAD **0.292 / 0.840 / 1.808，Avg 0.980**。切片口径不变，差异全部来自 GT 来源，
+> 见 `GT_EQUIVALENCE_CHECK.md`。
+>
 > 另注：§1.1 注释里的坐标约定 **col 0=forward, col 1=lateral 是本项目的数据约定**；
 > 官方 `tools/data/metrics/gt_traj.pkl` 是 **col 0=lateral, col 1=forward**，
 > 两者互为转置。喂官方评测器前必须做 `official = (-coord1, coord0)`，
-> 否则官方 L2 会变成 12.36 m（差 17 倍）。详见 `dev/00-learn/11-career/02-事实与数字总账.md` C11。
+> 否则官方 L2 会变成 12.36 m（差 17 倍）。详见 `dev/recompute_official_metrics.py` 的注释。
 
 ---
 

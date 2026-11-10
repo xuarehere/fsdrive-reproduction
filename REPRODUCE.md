@@ -126,6 +126,47 @@ UniAD (single timestep):
 > waypoint (the *smallest*-error one) and inflate ST-P3 Avg by ~0.10 m.
 > See `docs/a100-sft/METRIC_CONVENTION_FIX.md`.
 
+### 5b. Evaluate through the *official* pipeline (official GT + collision rate)
+
+`dev/eval_official_convention.py` re-implements the convention and scores against
+**our own reconstructed GT**. To get the numbers that are comparable to the paper,
+run the upstream evaluator itself:
+
+```bash
+python dev/recompute_official_metrics.py
+```
+
+It rebuilds the token-order file, calls upstream `tools/match.py` and
+`tools/evaluation/evaluation.py`, transposes our coordinate convention into the
+official one (`official = (-lateral, forward)`), and writes
+`results/official_metrics_local/metrics_official_convention.json`.
+
+Requires the upstream `tools/` tree **and** the official GT pickles
+(`tools/data/metrics/{gt_traj,gt_traj_mask,stp3_gt_seg,uniad_gt_seg}.pkl`; the two
+`*_gt_seg.pkl` are ~3.1 GB and are **not** redistributed here — obtain them from the
+upstream repository).
+
+Expected output (official GT):
+
+| | ST-P3 Avg | UniAD Avg | ST-P3 collision | UniAD collision |
+|---|---|---|---|---|
+| official GT (`gt_traj.pkl`) | **0.487** | **0.980** | 0.07% | 0.80% |
+| our reconstructed label GT | 0.447 | 0.915 | — | — |
+
+The two GTs are in the same frame and time-aligned (per-point difference 0.037 m
+forward / 0.079 m lateral); the ~9% metric shift is a GT-source difference.
+Quantify it yourself with:
+
+```bash
+python dev/diagnose_gt_equivalence.py
+```
+
+> ⚠️ Collision rate needs `scikit-image` and `pytorch_lightning`. If they are absent,
+> the script falls back to an equivalent local implementation
+> (`dev/_skimage_shim/`) — the **L2 numbers are unaffected** (they come from the
+> official evaluator), the collision numbers are then approximations. Install both
+> packages for exact parity.
+
 ## 6. Visualise
 
 ```bash
@@ -161,9 +202,12 @@ ADE by 3.2×.
 | Artefact | Check |
 |---|---|
 | `results/results_a100_v8.jsonl` | 500 lines; each has `id`, `predict`, `label`, `speed` |
-| `results/results_a100_v8.metrics.json` | `ade ≈ 0.752`, `fde ≈ 1.707` |
-| ST-P3 Avg | ≈ 0.447 |
-| UniAD Avg | ≈ 0.915 |
+| `results/results_a100_v8.metrics.json` | `ade ≈ 0.752`, `fde ≈ 1.707` (vs our reconstructed GT) |
+| ST-P3 Avg — our label GT | ≈ 0.447 |
+| UniAD Avg — our label GT | ≈ 0.915 |
+| ST-P3 Avg — **official GT** | ≈ 0.487 |
+| UniAD Avg — **official GT** | ≈ 0.980 |
+| collision (ST-P3 / UniAD) | ≈ 0.07% / 0.80% |
 | parse rate | 500/500 |
 
 If numbers deviate materially, check in this order:
@@ -171,6 +215,8 @@ If numbers deviate materially, check in this order:
 2. Are the ego-state hints present in the prompt?
 3. Is the chat template identical to the training one?
 4. Is the ST-P3 slice `value[:(i+1)*2]` rather than `value[1:(i+1)*2]`?
+5. Are you scoring against the official `gt_traj.pkl` (expect 0.487) or against our
+   reconstructed label GT (expect 0.447)? The two must not be mixed.
 
 ---
 

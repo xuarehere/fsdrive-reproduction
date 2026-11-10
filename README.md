@@ -14,14 +14,26 @@
 
 We reproduced the full FSDrive pipeline — LoRA SFT of Qwen2-VL-2B on nuScenes,
 vLLM inference, official ST-P3 / UniAD evaluation — and obtained trajectory errors
-**at or below the published numbers**:
+**comparable to the published numbers**:
 
-| Metric (500 nuScenes val samples) | This repo | Paper |
+| Metric (500 nuScenes val samples, official `gt_traj.pkl`) | This repo | Paper |
 |---|---|---|
-| ST-P3 Avg L2 | **0.447 m** | 0.530 m |
-| UniAD Avg L2 | **0.915 m** | 0.960 m |
-| UniAD L2 @ 1s | **0.262 m** | 0.400 m |
-| ADE / FDE | 0.752 / 1.707 m | — |
+| ST-P3 Avg L2 | **0.487 m** | 0.530 m |
+| UniAD Avg L2 | 0.980 m | **0.960 m** |
+| ST-P3 L2 @ 1s | **0.209 m** | 0.280 m |
+| UniAD L2 @ 1s | **0.292 m** | 0.400 m |
+| Collision rate — ST-P3 / UniAD (Avg) | 0.07% / 0.80% | 0.17% / 0.40% |
+
+Of the eight horizon-resolved comparisons, **five are below the paper and three above**:
+ST-P3 Avg is 8.1% below, UniAD Avg 2.1% above, and the near horizon (1 s) is 25–27% below
+while the 3 s horizon is behind by 1.1% (ST-P3) and 13.0% (UniAD).
+
+> **Numbers you may have seen elsewhere.** An earlier version of this README reported
+> ST-P3 0.447 / UniAD 0.915. Those were computed against *our own reconstructed* GT
+> rather than the official `gt_traj.pkl` — the ~9% difference between the two is a GT
+> source difference, not a metric-convention one. We now quote the official-GT numbers
+> everywhere and quantify the gap in
+> [`docs/a100-sft/GT_EQUIVALENCE_CHECK.md`](docs/a100-sft/GT_EQUIVALENCE_CHECK.md).
 
 **We then ablated *why*. The headline result: the reproduced model does not use the
 camera images at all.** It is a text-conditioned `speed → trajectory` regressor.
@@ -37,16 +49,26 @@ reproduce, extend, and correct the result.
 
 ---
 
-## Three findings
+## Four findings
 
 ### 1. The pipeline reproduces, and the metric convention matters
 
 Matching the official `tools/evaluation/evaluation.py` line-by-line surfaced an
 off-by-one in our own first implementation: the ST-P3 cumulative average must
 include the t=0.5 s waypoint (`value[:(i+1)*2].mean()`), not exclude it. Fixing this
-moved our ST-P3 Avg from a *flattering* 0.549 down to the correct 0.447.
+moved our ST-P3 Avg from a *flattering* 0.549 down to the correct 0.447 (0.487 under
+the official GT).
 
-→ [`docs/a100-sft/METRIC_CONVENTION_FIX.md`](docs/a100-sft/METRIC_CONVENTION_FIX.md)
+We then found the second, larger confound: our first metric implementation scored
+against **our own reconstructed GT**, not the official `gt_traj.pkl`. Running the
+official pipeline (`tools/match.py` → `tools/evaluation/evaluation.py`) end-to-end on
+the same 500 predictions — now including the collision rate — gives the numbers in
+the table above. Both GTs are in the same frame and time-aligned (per-point
+difference: 0.037 m forward, 0.079 m lateral), so the metrics are trustworthy; but the
+~9% gap is real and belongs in any comparison.
+
+→ [`docs/a100-sft/METRIC_CONVENTION_FIX.md`](docs/a100-sft/METRIC_CONVENTION_FIX.md) ·
+[`docs/a100-sft/GT_EQUIVALENCE_CHECK.md`](docs/a100-sft/GT_EQUIVALENCE_CHECK.md)
 
 ### 2. The reproduced model ignores vision
 
@@ -76,15 +98,48 @@ perform lane changes. It is the clearest single source of remaining headroom.
 
 → [`docs/a100-sft/RESULTS_ARCHIVE.md`](docs/a100-sft/RESULTS_ARCHIVE.md) §1.2
 
+### 4. What the collision rate adds
+
+The paper's FSDrive row reports collision rates of **0.17% (ST-P3)** and **0.40% (UniAD)**.
+Ours are **0.07%** and **0.80%** — i.e. *lower* under ST-P3 and *twice as high* under UniAD.
+
+That cuts against the "the model just brakes to look safe" story (a pure kinematics
+extrapolator does not brake), but it also shows something uncomfortable: **the collision
+metric is not very discriminative between models that do and do not use vision.** A model
+that never looks at the road still scores 0.07% under ST-P3, *better* than the paper's
+end-to-end visual planner. And the same metric flips sign between the two conventions
+(−57% relative under ST-P3, +100% under UniAD) — an effect of the same magnitude as the
+question we are trying to answer.
+
+Read the L2 and collision numbers together: **low L2 with an unverified collision rate
+does not establish that a trajectory is safe.**
+
+### Known limitations of this reproduction
+
+- The vision ablation replaces the pixels (black / noise / resolution) but **does not**
+  swap in images from a *different* scene. A shuffle control would separate "the model
+  ignores images" from "the model reads only low-order image statistics (brightness,
+  layout)". The black/noise result already points strongly at the former, but the control
+  has not been run — `dev/debug_infer_local.py --corrupt shuffle` implements it.
+- The collision rate was computed with an equivalent local implementation of
+  `skimage.draw.polygon` / `pytorch_lightning.Metric` (neither package is installed on
+  this machine), so it is an **approximation**; the L2 numbers come from the official
+  evaluator itself.
+- Coverage is 500 / 4,416 samples and 15 / 140 scenes; no full-val evaluation, no
+  confidence intervals across resampled subsets.
+
 ---
 
 ## What this repo is, and is not
 
 **Is** — a complete, runnable reproduction with:
-- the data pipeline (19,849 motion-rich nuScenes train samples, per-sample ego-state hints),
-- the LoRA SFT recipe (rank 64, 3 epochs, 5×A100, 4 h 38 m, final loss 0.5419),
+- the data pipeline (19,849 motion-rich nuScenes train samples — of which 19,840/epoch
+  were actually consumed by the trainer; per-sample ego-state hints),
+- the LoRA SFT recipe (rank 64 → 73.86 M trainable params, 3 epochs, 5×A100, 4 h 38 m,
+  final loss 0.5419),
 - a crash-resilient vLLM inference engine (TP=4, incremental JSONL flush, `setsid` detachment),
-- the official dual-metric evaluation, re-derived and self-checked,
+- the official dual-metric evaluation, re-derived, self-checked, **and run end-to-end
+  through the upstream evaluator** (including the collision rate),
 - 300+ figures and 12 videos generated with **real nuScenes calibration**,
 - a three-layer error-attribution framework (axis / speed / failure-mode).
 
@@ -95,11 +150,15 @@ of the published numbers*, not a demonstration of visual reasoning.
 **Caveats that must travel with any comparison** (details in
 [`docs/a100-sft/PERFORMANCE_COMPARISON_REPORT.md`](docs/a100-sft/PERFORMANCE_COMPARISON_REPORT.md) §5):
 
-1. GT equivalence against the official `gt_traj.pkl` is **unverified**.
-2. **Collision rate was not computed** (paper reports 0.40). L2 being lower while
-   collision is unknown leaves open the alternative explanation *"the model predicts
-   shorter, hence safer"*. Our signed forward-error bias is ≈ 0 (−0.06 m), which
-   argues against it but does not rule it out.
+1. GT equivalence against the official `gt_traj.pkl` has now been **checked and
+   quantified**: same frame, same time alignment, per-point difference 0.037 m forward /
+   0.079 m lateral. All headline numbers use the official GT.
+2. **Collision rate is now computed** (paper reports 0.40): ST-P3 0.07%, UniAD 0.80%.
+   The L2 advantage therefore cannot be explained away as "the model predicts shorter,
+   hence safer" — the model is not braking. *Caveat: the collision number was produced
+   by an equivalent local implementation of `skimage.draw.polygon` /
+   `pytorch_lightning.Metric` (this machine has neither installed); the L2 numbers come
+   from the official evaluator itself and are unaffected.*
 3. Coverage is 500 / 4,416 samples and 15 / 140 scenes; the subset's median speed
    (7.37 m/s) is faster than the full pool (6.33 m/s).
 4. The comparison is **directional**, not a strict head-to-head benchmark.
@@ -127,6 +186,10 @@ bash dev/run_infer_a100.sh
 
 # 5) evaluate with the official ST-P3 / UniAD convention
 python dev/eval_official_convention.py
+
+# 5b) evaluate through the OFFICIAL pipeline (official GT + collision rate)
+python dev/recompute_official_metrics.py
+python dev/diagnose_gt_equivalence.py  # official GT vs our reconstructed GT
 
 # 6) figures & videos
 python dev/viz_cam_indiv.py            # per-sample camera overlays
@@ -159,7 +222,9 @@ fsdrive-reproduction/
 │   ├── build_sft_trainval.py     ← training-set builder
 │   ├── enrich_val_with_hints.py  ← val-side hint reconstruction
 │   ├── infer_a100_v8.py          ← vLLM inference engine (crash-resilient)
-│   ├── eval_official_convention.py
+│   ├── eval_official_convention.py    ← our re-implementation of the metric
+│   ├── recompute_official_metrics.py  ← drives the official evaluator (L2 + collision)
+│   ├── diagnose_gt_equivalence.py     ← official GT vs our reconstructed GT
 │   ├── debug_infer_local.py      ← vision-ablation harness
 │   ├── viz_*.py                  ← 14 figure scripts
 │   └── make_video*.py            ← video generation
@@ -168,13 +233,16 @@ fsdrive-reproduction/
 │   └── sft_full_a100_fulldata.yaml
 │
 ├── docs/
-│   ├── a100-sft/                 ← 13 technical reports + 25 figures
+│   ├── a100-sft/                 ← 14 technical reports + 25 figures
+│   │   └── GT_EQUIVALENCE_CHECK.md   ← the GT audit behind the headline numbers
 │   ├── 07-local-debug-guide.md
 │   └── 08-model-uses-text-not-vision.md   ← the vision ablation
 │
 └── results/a100-sft/
     ├── results_a100_v8.jsonl     ← 500 predictions
-    └── results_a100_v8.metrics.json
+    ├── results_a100_v8.metrics.json
+    ├── metrics_official_convention.json  ← official pipeline (L2 + collision)
+    └── gt_equivalence.json              ← GT audit numbers
 ```
 
 ---
@@ -182,6 +250,12 @@ fsdrive-reproduction/
 ## Error analysis
 
 The released model is well characterised along three axes.
+
+> The figures and tables below are computed against **our reconstructed GT**
+> (per-waypoint L2, speed buckets). Under the official `gt_traj.pkl` the same
+> quantities are ≈ 8% larger (ADE 0.809 vs 0.752, FDE 1.808 vs 1.707) — the shape of
+> the error profile is unchanged. See
+> [`docs/a100-sft/GT_EQUIVALENCE_CHECK.md`](docs/a100-sft/GT_EQUIVALENCE_CHECK.md).
 
 **Per-waypoint error** — grows monotonically with the horizon, as expected:
 
@@ -259,8 +333,8 @@ nuScenes samples are redistributed under the terms of the
 |---|---|
 | Training pipeline | ✅ reproducible end-to-end |
 | Inference engine | ✅ crash-resilient, 500/500 parsed |
-| Evaluation (ST-P3 / UniAD) | ✅ aligned with official convention |
-| Collision rate | ⬜ not implemented — see caveat 2 above |
-| GT equivalence check vs `gt_traj.pkl` | ⬜ pending |
+| Evaluation (ST-P3 / UniAD) | ✅ aligned with official convention **and** official GT |
+| Collision rate | ✅ computed (0.07% / 0.80%) — local-approximation caveat above |
+| GT equivalence check vs `gt_traj.pkl` | ✅ done, quantified in `GT_EQUIVALENCE_CHECK.md` |
 | Full 4,416-sample evaluation | ⬜ pending |
 | Vision-dependent variant (conditional speed-drop training) | 🚧 planned |

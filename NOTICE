@@ -86,7 +86,11 @@ Everything not listed above is original work authored for this reproduction and
 is released under the MIT License in LICENSE:
 
     dev/       scripts for data construction, inference, evaluation,
-               visualisation and the vision-ablation study
+               visualisation and the vision-ablation study, including
+               dev/_skimage_shim/ — our own equivalent implementation of
+               skimage.draw.polygon and pytorch_lightning.Metric, written so
+               that the official evaluator can run where neither package is
+               installed
     docs/      technical reports and figures
     results/   inference outputs and metrics
     configs/   training configuration

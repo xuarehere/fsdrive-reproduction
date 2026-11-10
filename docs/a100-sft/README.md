@@ -8,9 +8,13 @@
 ## 🔍 一句话
 
 在 5×A100 完成 Qwen2-VL-2B 的 LoRA SFT 全流程（19,849 样本 / 3 epoch / loss 0.5419），
-自研 vLLM 推理引擎并修复 62% mode collapse；500 val 样本按官方口径评测，
-**ST-P3 Avg L2 0.447 m**（论文 0.530）、**UniAD Avg L2 0.915 m**（论文 0.960），
-8 项对比中 7 项数值低于论文官方值。
+自研 vLLM 推理引擎并修复 62% mode collapse；500 val 样本按官方口径、**用官方 `gt_traj.pkl`** 评测，
+**ST-P3 Avg L2 0.487 m**（论文 0.530，−8.1%）、**UniAD Avg L2 0.980 m**（论文 0.960，+2.1%），
+碰撞率 ST-P3 0.07% / UniAD 0.80%。8 项对比中 5 项低于论文、3 项高于。
+
+> ⚠️ 2026-11-10 更新：本目录早期文档里的 0.447 / 0.915 是**用本项目重建的 label GT**
+> 算出的（同一批预测、同一套口径，GT 来源不同导致 ≈9% 差异）。对外一律用官方 GT 的
+> 0.487 / 0.980，核对过程见 [`GT_EQUIVALENCE_CHECK.md`](GT_EQUIVALENCE_CHECK.md)。
 
 ![成果汇总](figures/summary_poster.png)
 
@@ -28,6 +32,7 @@
 | [`METHODOLOGY.md`](METHODOLOGY.md) | 训练/推理/评估全流程 | — |
 | [`METRICS_DETAIL.md`](METRICS_DETAIL.md) | 指标定义与计算公式 | — |
 | [`METRIC_CONVENTION_FIX.md`](METRIC_CONVENTION_FIX.md) | ST-P3 口径 off-by-one 修正记录 | — |
+| [`GT_EQUIVALENCE_CHECK.md`](GT_EQUIVALENCE_CHECK.md) | **官方 GT vs 本项目 label GT 核对 + 碰撞率实测** | — |
 | [`PROJECTION_FIX.md`](PROJECTION_FIX.md) | 简化 pinhole → nuScenes 真实标定修正记录 | — |
 | [`FAILURE_ANALYSIS.md`](FAILURE_ANALYSIS.md) | 失败模式分类与 outlier 调查 | — |
 | [`VISUALIZATION_CATALOG.md`](VISUALIZATION_CATALOG.md) | 全部图表索引 | — |
@@ -81,9 +86,12 @@
 
 对比结论为**方向性**，非严格同口径基准。引用时须同时标注：
 
-1. GT 与官方 `gt_traj.pkl` 的一致性未核对
-2. collision rate 未计算（论文报 0.40）
+1. GT 与官方 `gt_traj.pkl` 的一致性 —— ✅ 已核对（2026-11-10），同坐标系同时间对齐，
+   逐点差异 0.037 m 前向 / 0.079 m 横向；**必须用官方 GT 的数字**
+2. collision rate —— ✅ 已补算：ST-P3 0.07% / UniAD 0.80%（论文报 0.40）；
+   本机近似值（未装 scikit-image / pytorch_lightning），L2 不受影响
 3. 评测覆盖 500/4416 样本、15/140 scenes，子集速度分布偏快（7.37 vs 6.33 m/s 中位数）
-4. 不宜宣称"全面超越 FSDrive"
+4. 不宜宣称"全面超越 FSDrive"（官方 GT 下 ST-P3 Avg 低 8.1%，UniAD Avg 高 2.1%）
 
-详见 [`PERFORMANCE_COMPARISON_REPORT.md`](PERFORMANCE_COMPARISON_REPORT.md) §5。
+详见 [`PERFORMANCE_COMPARISON_REPORT.md`](PERFORMANCE_COMPARISON_REPORT.md) §5 与
+[`GT_EQUIVALENCE_CHECK.md`](GT_EQUIVALENCE_CHECK.md)。

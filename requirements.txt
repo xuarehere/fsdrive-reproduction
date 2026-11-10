@@ -43,3 +43,10 @@ ffmpeg-python
 tqdm
 pandas
 scipy
+
+# Official evaluation (upstream tools/evaluation/evaluation.py imports these).
+# If they cannot be installed, dev/_skimage_shim/ provides an equivalent local
+# implementation — the L2 metrics stay exact, the collision rate becomes an
+# approximation.
+scikit-image
+pytorch-lightning

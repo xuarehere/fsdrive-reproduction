@@ -4,6 +4,11 @@
 > 归档范围：FSDrive (NeurIPS 2025 Spotlight) 复现项目的全部可交付物
 > 权威口径：`docs/PERFORMANCE_COMPARISON_REPORT.md`
 > 全部图表位于 `docs/figures/`，本文件内嵌引用
+>
+> ⚠️ **2026-11-10 归档后补记**：GT 一致性已核对、collision rate 已补算，
+> 与论文直接可比的口径改为 **官方 GT：ST-P3 Avg 0.487 / UniAD Avg 0.980**
+> （本归档内的 0.447 / 0.915 为本项目 label GT 口径）。
+> 见 `docs/a100-sft/GT_EQUIVALENCE_CHECK.md`。
 
 ---
 
