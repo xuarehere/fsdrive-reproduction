@@ -1,0 +1,41 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+venv/
+
+# Editors
+.vscode/
+.idea/
+*.swp
+.DS_Store
+
+# Secrets / credentials
+.env
+*.pem
+*credentials*
+
+# Local data — never commit
+data/
+dataset/
+models/
+saves/
+checkpoints/
+*.safetensors
+*.pth
+*.ckpt
+*.bin
+*.pkl
+!results/**/*.jsonl
+
+# Submodule working tree (tracked as a gitlink instead)
+LLaMA-Factory/*
+!LLaMA-Factory/.git
+
+# Generated outputs
+results_viz_*/
+results_videos*/
+hf_cache/
+*.log
+*.old.*

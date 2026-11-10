@@ -1,0 +1,46 @@
+cff-version: 1.2.0
+message: "If you use the upstream method, please cite the original work. If you use this reproduction pipeline, evaluation convention, or the vision-ablation methodology, please cite this record."
+title: "FSDrive Reproduction — nuScenes Trajectory Planning with a Vision-Ablation Study"
+abstract: >-
+  An independent reproduction of FutureSightDrive (NeurIPS 2025 Spotlight),
+  covering the full nuScenes LoRA-SFT pipeline for Qwen2-VL-2B, a crash-resilient
+  vLLM inference engine, the official ST-P3 / UniAD evaluation convention, and a
+  systematic ablation showing that the reproduced trajectory-planning metrics are
+  matched by an ego-kinematics regressor that does not use the camera images.
+type: software
+license: MIT
+repository-code: "https://github.com/xuarehere/fsdrive-reproduction"
+authors:
+  - name: "xuarehere"
+references:
+  - type: conference-paper
+    title: "FutureSightDrive: Thinking Visually with Spatio-Temporal CoT for Autonomous Driving"
+    authors:
+      - family-names: "Zeng"
+        given-names: "Shuang"
+      - family-names: "Chang"
+        given-names: "Xinyuan"
+      - family-names: "Xie"
+        given-names: "Mengwei"
+      - family-names: "Liu"
+        given-names: "Xinran"
+      - family-names: "Bai"
+        given-names: "Yifan"
+      - family-names: "Pan"
+        given-names: "Zheng"
+      - family-names: "Xu"
+        given-names: "Mu"
+      - family-names: "Wei"
+        given-names: "Xing"
+      - family-names: "Guo"
+        given-names: "Ning"
+    year: 2025
+    collection-name: "Advances in Neural Information Processing Systems (NeurIPS)"
+    url: "https://arxiv.org/abs/2505.17685"
+keywords:
+  - autonomous-driving
+  - trajectory-planning
+  - vision-language-model
+  - nuScenes
+  - reproduction
+  - ablation-study

@@ -1,0 +1,94 @@
+NOTICE — Third-Party Attribution
+================================
+
+This repository is an independent reproduction of the method described in:
+
+    "FutureSightDrive: Thinking Visually with Spatio-Temporal CoT for
+     Autonomous Driving"
+    Shuang Zeng, Xinyuan Chang, Mengwei Xie, Xinran Liu, Yifan Bai,
+    Zheng Pan, Mu Xu, Xing Wei, Ning Guo
+    Advances in Neural Information Processing Systems (NeurIPS), 2025
+
+    Paper : https://arxiv.org/abs/2505.17685
+    Code  : https://github.com/MIV-XJTU/FSDrive
+    Page  : https://miv-xjtu.github.io/FSDrive.github.io
+
+The authors of that work are the sole owners of the upstream repository and its
+contents. Nothing in this repository is endorsed by them.
+
+
+-------------------------------------------------------------------------------
+1. Material NOT redistributed here
+-------------------------------------------------------------------------------
+
+The upstream repository `MIV-XJTU/FSDrive` publishes **no licence**. In the
+absence of an explicit grant, its contents are proprietary and may not be
+redistributed. This repository therefore does **not** vendor any upstream code.
+
+To obtain the upstream material, clone it yourself:
+
+    git clone https://github.com/MIV-XJTU/FSDrive
+
+Specifically, the following upstream directories are referenced but not
+included here:
+
+    create_data/   upstream dataset-construction scripts
+    tools/         upstream evaluation + visualisation, including
+                   tools/evaluation/evaluation.py, the reference
+                   implementation of the ST-P3 and UniAD metrics that this
+                   reproduction aligns to
+    MoVQGAN/       upstream copy of the SBER MoVQGAN visual tokenizer
+                   (SBER / Zheng et al., "MoVQGAN")
+
+If you intend to redistribute any of the above, obtain permission from the
+respective owners first.
+
+
+-------------------------------------------------------------------------------
+2. Third-party components included as submodules
+-------------------------------------------------------------------------------
+
+LLaMA-Factory
+    https://github.com/hiyouga/LLaMA-Factory
+    Licensed under the Apache License, Version 2.0.
+    Included as a git submodule; the submodule's own LICENSE and NOTICE apply.
+
+Qwen2-VL-2B-Instruct
+    https://huggingface.co/Qwen/Qwen2-VL-2B-Instruct
+    Licensed under the Apache License, Version 2.0.
+    Weights are NOT redistributed in this repository.
+
+MoVQGAN (referenced only)
+    https://github.com/v-i-conda/MoVQGAN
+    Distributed under the MIT License by its authors. Not redistributed here.
+
+
+-------------------------------------------------------------------------------
+3. Datasets
+-------------------------------------------------------------------------------
+
+nuScenes
+    https://www.nuscenes.org
+    Released by Motional, Inc. under the nuScenes terms of use
+    (non-commercial research use). Sample data is not redistributed here;
+    download it from the official site and point the scripts at
+    `--nuscenes-root`.
+
+Waymo Open Dataset
+    Not used in this reproduction.
+
+
+-------------------------------------------------------------------------------
+4. Original material in this repository
+-------------------------------------------------------------------------------
+
+Everything not listed above is original work authored for this reproduction and
+is released under the MIT License in LICENSE:
+
+    dev/       scripts for data construction, inference, evaluation,
+               visualisation and the vision-ablation study
+    docs/      technical reports and figures
+    results/   inference outputs and metrics
+    configs/   training configuration
+
+See LICENSE for the terms, including the explicit note on its scope.

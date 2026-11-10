@@ -1,0 +1,45 @@
+# Core
+numpy==1.26.4
+torch>=2.4
+torchvision
+transformers>=4.46,<4.50
+accelerate
+peft
+datasets
+safetensors
+sentencepiece
+protobuf
+
+# Vision-language specifics
+qwen-vl-utils
+timm
+einops
+ftfy
+
+# Inference
+vllm==0.19.1
+ray
+
+# Training (LLaMA-Factory requirements are in the submodule)
+transformers_stream_generator
+trl==0.9.6
+deepspeed
+
+# nuScenes
+nuscenes-devkit
+pyquaternion
+shapely
+matplotlib
+opencv-python
+Pillow
+
+# Video / media
+imageio
+imageio-ffmpeg
+av
+ffmpeg-python
+
+# Viz
+tqdm
+pandas
+scipy
