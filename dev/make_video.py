@@ -45,7 +45,7 @@ class NuSceneCamCalib:
     Trajectory points are assumed on the ground plane (z_ego = 0).
     """
 
-    DATAROOT = '/nfs/xujr/py/datasets/nuScenes'
+    DATAROOT = '<NUSCENES_ROOT>'
 
     def __init__(self, dataroot=DATAROOT, version='v1.0-trainval'):
         from nuscenes.nuscenes import NuScenes
@@ -297,9 +297,11 @@ def make_6camera_video(rows, scene_name, out_path, fps=1):
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("--jsonl", default="/nfs/xujr/py/fsdrive_a100_run/results_a100_v8.jsonl")
-    ap.add_argument("--enriched", default="/nfs/xujr/py/fsdrive_a100_run/LLaMA-Factory/data/val_cot_motion_enriched.json")
-    ap.add_argument("--out_dir", default="/nfs/xujr/py/fsdrive_a100_run/results_videos")
+    ap.add_argument("--jsonl", default="<REPO>/results_a100_v8.jsonl")
+    _root = os.environ.get("FSDRIVE_ROOT", "<REPO>")
+    ap.add_argument("--enriched", default=os.environ.get(
+        "FSDRIVE_VAL_ENRICHED", f"{_root}/data/val_cot_motion_enriched.json"))
+    ap.add_argument("--out_dir", default="<REPO>/results_videos")
     ap.add_argument("--scene", default="n015-2018-07-18-11-41-49+0800")
     args = ap.parse_args()
     os.makedirs(args.out_dir, exist_ok=True)

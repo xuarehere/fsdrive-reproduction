@@ -47,7 +47,7 @@
 | 冻结项 | vision_tower, multi_modal_projector |
 | 训练 loss | 1.0194 (step 10) → 0.5419 (final) |
 
-**位置**：`/nfs/xujr/py/fsdrive_a100_run/LLaMA-Factory/saves/qwen2_vl-2b/sft_full_a100_fulldata/`
+**位置**：`<REPO>/LLaMA-Factory/saves/qwen2_vl-2b/sft_full_a100_fulldata/`
 **未入 Git**（体积超限）。复现需重新训练，命令见 `REPRODUCIBILITY.md` §5。
 
 ---
@@ -284,7 +284,7 @@
 | `11_long_drive_60s.mp4` | 60 帧长视频 | 60 s |
 | `12_highway_drive.mp4` | 高速场景 >8 m/s | 30 s |
 
-**位置**：`/nfs/xujr/py/fsdrive_a100_run/results_videos_continuous_v4/`
+**位置**：`<REPO>/results_videos_continuous_v4/`
 
 ### E.7 可视化关键技术（4 项）
 

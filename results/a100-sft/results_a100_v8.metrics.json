@@ -1018,6 +1018,6 @@
     1.7067247884273529
   ],
   "model": "/home/user/.cache/huggingface/hub/models--Qwen--Qwen2-VL-2B-Instruct/snapshots/895c3a49bc3fa70a340399125c650a463535e71c",
-  "adapter": "/nfs/xujr/py/fsdrive_a100_run/LLaMA-Factory/saves/qwen2_vl-2b/sft_full_a100_fulldata",
+  "adapter": "<REPO>/LLaMA-Factory/saves/qwen2_vl-2b/sft_full_a100_fulldata",
   "runtime_sec": 3100.0545439720154
 }

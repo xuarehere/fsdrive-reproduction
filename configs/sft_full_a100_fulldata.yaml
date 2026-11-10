@@ -1,5 +1,6 @@
 ### model
-model_name_or_path: /home/user/.cache/huggingface/hub/models--Qwen--Qwen2-VL-2B-Instruct/snapshots/895c3a49bc3fa70a340399125c650a463535e71c
+model_name_or_path: Qwen/Qwen2-VL-2B-Instruct   # repo id: with HF_HUB_OFFLINE=1 this resolves to the
+                                          # local snapshot on BOTH 183 and 107 (see dev/env.sh)
 image_resolution: 262144
 video_resolution: 16384
 trust_remote_code: true

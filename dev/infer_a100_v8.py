@@ -112,12 +112,20 @@ def build_prompt(item):
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("--model", default="/home/user/.cache/huggingface/hub/models--Qwen--Qwen2-VL-2B-Instruct/snapshots/895c3a49bc3fa70a340399125c650a463535e71c")
-    ap.add_argument("--adapter", default="/nfs/xujr/py/fsdrive_a100_run/LLaMA-Factory/saves/qwen2_vl-2b/sft_full_a100_fulldata")
-    ap.add_argument("--val_data", default="/nfs/xujr/py/fsdrive_a100_run/LLaMA-Factory/data/val_cot_motion_enriched.json")
-    ap.add_argument("--out", default="/nfs/xujr/py/fsdrive_a100_run/results_a100_v8.jsonl")
-    ap.add_argument("--metrics_out", default="/nfs/xujr/py/fsdrive_a100_run/results_a100_v8.metrics.json")
-    ap.add_argument("--viz_dir", default="/nfs/xujr/py/fsdrive_a100_run/results_viz_v8")
+    # Every default comes from dev/env.sh — no absolute machine path here.
+    # The model is the *repo id* so HF_HUB_OFFLINE=1 resolves it on any box.
+    _root = os.environ.get("FSDRIVE_ROOT", "<REPO>")
+    _res = os.environ.get("FSDRIVE_RESULTS", f"{_root}/results")
+    ap.add_argument("--model", default=os.environ.get(
+        "FSDRIVE_BASE_MODEL", "Qwen/Qwen2-VL-2B-Instruct"))
+    ap.add_argument("--adapter", default=os.environ.get(
+        "FSDRIVE_ADAPTER",
+        f"{_root}/LLaMA-Factory/saves/qwen2_vl-2b/sft_full_a100_fulldata"))
+    ap.add_argument("--val_data", default=os.environ.get(
+        "FSDRIVE_VAL_ENRICHED", f"{_root}/data/val_cot_motion_enriched.json"))
+    ap.add_argument("--out", default=f"{_res}/results_a100_v8.jsonl")
+    ap.add_argument("--metrics_out", default=f"{_res}/results_a100_v8.metrics.json")
+    ap.add_argument("--viz_dir", default=f"{_res}/results_viz_v8")
     ap.add_argument("--viz", action="store_true")
     ap.add_argument("--tp", type=int, default=4)
     ap.add_argument("--max_model_len", type=int, default=16384)

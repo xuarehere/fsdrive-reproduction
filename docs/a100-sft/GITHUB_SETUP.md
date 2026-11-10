@@ -1,13 +1,13 @@
 # GITHUB_SETUP.md — How to push this to your private GitHub repo
 
-> This repo is fully prepared locally at `/home/hdd4t/xujr/py/FSDrive-repo/`.
+> This repo is fully prepared locally at `<REPO>/`.
 > Below are the steps to push it to your **private** GitHub repo.
 
 ---
 
 ## ⚠️ Why I can't auto-push
 
-I tried to push from 10.192.41.183 (your workstation) to GitHub.com but:
+I tried to push from <DEV-BOX> (your workstation) to GitHub.com but:
 - `gh` CLI is **not installed** on this machine
 - SSH key `~/.ssh/id_rsa.pub` is **not registered** on your GitHub account
 - `git push` requires authentication (PAT or SSH key)
@@ -38,12 +38,12 @@ ssh -T git@github.com
 #    - Click "Create repository"
 
 # 4. Push
-cd /home/hdd4t/xujr/py/FSDrive-repo
+cd <REPO>
 git init
 git add .
 git commit -m "Initial commit: FSDrive A100 SFT inference + viz pipeline
 
-- Trained Qwen2-VL-2B LoRA on 19423 nuScenes samples
+- Trained Qwen2-VL-2B LoRA on 19,840 nuScenes samples
 - 500-sample val: ADE=0.75m, FDE=1.71m (matches paper FSDrive within 4%)
 - 110+ figures, 7 videos
 - nuScenes-calibrated trajectory projection
@@ -68,7 +68,7 @@ git push -u origin main
 #    - Generate token, COPY IT (you'll only see it once)
 
 # 2. Use it as password when prompted
-cd /home/hdd4t/xujr/py/FSDrive-repo
+cd <REPO>
 git init
 git add .
 git commit -m "Initial commit: ..."
@@ -90,7 +90,7 @@ git config --global credential.helper store
 ## 📋 Repo structure to push
 
 ```
-/home/hdd4t/xujr/py/FSDrive-repo/
+<REPO>/
 ├── README.md                      ← main entry point
 ├── REPRODUCIBILITY.md              ← how to reproduce
 ├── RESULTS.md                      ← quantitative results
@@ -149,7 +149,7 @@ A clean `.gitignore` is included in the repo (will be created during init).
 
 After initial push, future updates can be:
 ```bash
-cd /home/hdd4t/xujr/py/FSDrive-repo
+cd <REPO>
 git add -A
 git commit -m "Update: <description>"
 git push

@@ -15,9 +15,13 @@ from nuscenes.nuscenes import NuScenes
 from nuscenes.map_expansion.map_api import NuScenesMap
 from tqdm import tqdm
 
-DATAROOT = '/nfs/xujr/py/datasets/nuScenes'
-SINGLE = '/nfs/xujr/py/fsdrive_a100_run/LLaMA-Factory/data/val_cot_motion_single.json'
-OUT = '/nfs/xujr/py/fsdrive_a100_run/LLaMA-Factory/data/val_cot_motion_enriched.json'
+DATAROOT = '<NUSCENES_ROOT>'
+# Paths come from dev/env.sh (see dev/WORKFLOW.md §2) so the same script runs on
+# 183 (debug) and 107 (batch) without editing.
+import os as _os
+_ROOT = _os.environ.get('FSDRIVE_ROOT', '<REPO>')
+SINGLE = _os.environ.get('FSDRIVE_VAL_SINGLE', f'{_ROOT}/data/val_cot_motion_single.json')
+OUT = _os.environ.get('FSDRIVE_VAL_ENRICHED', f'{_ROOT}/data/val_cot_motion_enriched.json')
 
 SYSTEM = (
     'You are an autonomous-driving planner. '
@@ -101,7 +105,7 @@ def main():
         # Find sample token via first image
         first_img = item['images'][0]
         # Strip leading dataroot if present
-        rel = first_img.replace(DATAROOT + '/', '').replace('/nfs/xujr/py/datasets/nuScenes/', '')
+        rel = first_img.replace(DATAROOT + '/', '').replace('<NUSCENES_ROOT>/', '')
         if rel not in fname_to_token:
             n_no_match += 1
             continue

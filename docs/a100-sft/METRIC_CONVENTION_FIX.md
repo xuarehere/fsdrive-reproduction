@@ -23,7 +23,7 @@ v8 推理产出 500 条 nuScenes val 样本的轨迹预测。在与论文 FSDriv
 
 ### 2.1 代码来源
 
-官方仓库 `https://github.com/MIV-XJTU/FSDrive.git`，本地副本 `/home/hdd4t/xujr/py/FSDrive`。
+官方仓库 `https://github.com/MIV-XJTU/FSDrive.git`，本地副本 `<REPO>`。
 经 `git status` 核验，`tools/evaluation/` 目录**无任何本地修改**，为原始上游代码。
 
 ### 2.2 时间点约定
@@ -210,10 +210,10 @@ ADE (6 点均值)       = 0.7522     <- 完全相等 ✓
 | 样本量 | 500 | 6019 |
 | 来源 | `val_cot_motion_enriched.json` 前 500 行 | nuScenes 官方 val |
 | 抽样方式 | **未打乱、非随机**，取文件前 500 条 | — |
-| 覆盖 scene | **15 / 140** | 150 scenes |
+| 覆盖 scene | **4 / 150 logs** | 150 scenes |
 | 速度中位数 | 7.37 m/s（快于全集 6.33） | — |
-| val 池 | 4416（经 `speed >= 0.05` 过滤） | 6019 |
-| collision rate | **未计算** | 已计算（Avg 0.40） |
+| val 池 | 4416（**未做速度过滤**，实测 106 条 <0.05） | 6019 |
+| collision rate | **已计算**（官方 GT：ST-P3 0.07% / UniAD 0.80%） | 已计算（Avg 0.40） |
 
 ### 5.1 待验证事项
 
@@ -239,7 +239,7 @@ ADE (6 点均值)       = 0.7522     <- 完全相等 ✓
 
 ### 6.1 新结果目录
 
-服务器：`/nfs/xujr/py/fsdrive_a100_run/results_v9_stp3_official/`
+服务器：`<REPO>/results_v9_stp3_official/`
 本地：`FSDrive-repo/results/results_v9_stp3_official/`
 
 共 **34 张图 + 1 份指标 JSON**，图内容与原 `results_viz_v8_paper/` 保持一致
@@ -273,7 +273,7 @@ ADE (6 点均值)       = 0.7522     <- 完全相等 ✓
 | `code/viz_poster.py` | 148-150, 203-204 | 同上 + 硬编码文案改为动态计算 |
 | `code/viz_paper_style.py` | 465-467, 542-545 | 同上 + 硬编码文案改为动态计算 |
 
-服务器端修正脚本存放于 `/nfs/xujr/py/fsdrive_a100_run/dev_stp3_fixed/`（原 `dev/` 目录未改动）。
+服务器端修正脚本存放于 `<REPO>/dev_stp3_fixed/`（原 `dev/` 目录未改动）。
 
 ---
 

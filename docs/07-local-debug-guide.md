@@ -1,14 +1,14 @@
 # 183 本机 VSCode 调试 + 推理指南
 
 > 建立时间：2026-11-04
-> 适用机器：`10.192.41.183`（本机，RTX 3090 24GB，VSCode Remote-SSH 已连）
+> 适用机器：`<DEV-BOX>`（本机，RTX 3090 24GB，VSCode Remote-SSH 已连）
 > 目的：在本机单步调试 Qwen2-VL-2B + LoRA 的推理链路，与 A100 上 v8 结果做回归对照。
 
 ---
 
 ## 0. 为什么要在这台机器上做
 
-| | A100 机器 (10.3.3.107) | 本机 183 |
+| | A100 机器 (<GPU-BOX>) | 本机 183 |
 | --- | --- | --- |
 | GPU | 3×A40 + 5×A100（**多人共用**，id 5/7 常被占） | RTX 3090 24GB，**独占** |
 | 推理引擎 | vLLM（黑盒，无法下断点） | transformers + peft（**可单步**） |
@@ -23,7 +23,7 @@
 
 ```bash
 # venv 在 NVMe 上（导入 torch 快很多）
-/home/sutpc/envs/fsdrive/bin/python
+python3
 ```
 
 | 组件 | 版本 | 说明 |
@@ -38,7 +38,7 @@
 
 激活：
 ```bash
-source /home/sutpc/envs/fsdrive/bin/activate
+source <VENV>/bin/activate
 ```
 
 ## 2. 资产（已从 A100 机器同步到本机）
@@ -46,23 +46,23 @@ source /home/sutpc/envs/fsdrive/bin/activate
 | 内容 | 本机路径 | 大小 |
 | --- | --- | --- |
 | 基座模型 Qwen2-VL-2B-Instruct | `hf_cache/hub/models--Qwen--Qwen2-VL-2B-Instruct/snapshots/895c3a49.../` | 4.2 GB |
-| **训练好的 LoRA adapter**（19423 样本 / r64 / loss 0.5458） | `models/adapter_fulldata/` | 282 MB |
+| **训练好的 LoRA adapter**（19,840 样本 / r64 / loss 0.5419） | `models/adapter_fulldata/` | 282 MB |
 | enriched val（4416 条，含 system/hints/GT） | `data/val_cot_motion_enriched.json` | 8.7 MB |
 | A100 v8 的 500 条预测（做回归对照） | `data/results_a100_v8.jsonl` | 155 KB |
 | val 所需 26496 张图（6 相机 × 4416） | `data/nuscenes_samples/CAM_*/` | 3.8 GB |
 
 同步命令（可重跑）：
 ```bash
-cd /home/hdd4t/xujr/py/FSDrive
+cd <REPO>
 rsync -az --exclude='checkpoint-*' -e "ssh -p 22" \
-  user@10.3.3.107:/nfs/xujr/py/fsdrive_a100_run/LLaMA-Factory/saves/qwen2_vl-2b/sft_full_a100_fulldata/ \
+  user@<GPU-BOX>:<REPO>/LLaMA-Factory/saves/qwen2_vl-2b/sft_full_a100_fulldata/ \
   models/adapter_fulldata/
 ```
 ```bash
 # 图片（按 val json 里的 6 相机清单）
 for cam in CAM_FRONT CAM_FRONT_LEFT CAM_FRONT_RIGHT CAM_BACK CAM_BACK_LEFT CAM_BACK_RIGHT; do
   rsync -az --files-from=data/images_list/$cam.txt -e "ssh -p 22" \
-    user@10.3.3.107:/nfs/xujr/py/datasets/nuScenes/samples/$cam/ data/nuscenes_samples/$cam/
+    user@<GPU-BOX>:<NUSCENES_ROOT>/samples/$cam/ data/nuscenes_samples/$cam/
 done
 ```
 
@@ -75,11 +75,11 @@ done
 ```bash
 # 在 laptop 的 ~/.ssh/config 加一段
 Host fs183
-  HostName 10.192.41.183
+  HostName <DEV-BOX>
   User sutpc
   IdentityFile ~/.ssh/id_rsa
 ```
-然后 VSCode → Remote-SSH: Connect to Host → `fs183` → 打开 `/home/hdd4t/xujr/py/FSDrive`。
+然后 VSCode → Remote-SSH: Connect to Host → `fs183` → 打开 `<REPO>`。
 
 **需要装的扩展**（远程侧，Extensions 面板搜 "Python" 安装）：
 
@@ -90,8 +90,8 @@ Host fs183
 装完重启一次远程窗口。
 
 ### 解释器选择
-`.vscode/settings.json` 已写死 `python.defaultInterpreterPath = /home/sutpc/envs/fsdrive/bin/python`。
-若右下角状态栏显示别的解释器 → `Ctrl+Shift+P` → `Python: Select Interpreter` → 选 `/home/sutpc/envs/fsdrive/bin/python`。
+`.vscode/settings.json` 已写死 `python.defaultInterpreterPath = python3`。
+若右下角状态栏显示别的解释器 → `Ctrl+Shift+P` → `Python: Select Interpreter` → 选 `python3`。
 
 ## 4. 三个调试入口（`.vscode/launch.json`）
 
@@ -114,8 +114,8 @@ Host fs183
 
 ### 直接在终端跑（不用 VSCode）
 ```bash
-source /home/sutpc/envs/fsdrive/bin/activate
-cd /home/hdd4t/xujr/py/FSDrive
+source <VENV>/bin/activate
+cd <REPO>
 
 python dev/debug_infer_local.py --index 0 --dump_only        # 看 prompt
 python dev/debug_infer_local.py --index 0 --compare_v8        # 跑推理

@@ -22,11 +22,11 @@
 
 ```bash
 # On user's machine
-cd /nfs/xujr/py/fsdrive_a100_run/LLaMA-Factory
+cd <REPO>/LLaMA-Factory
 HF_HOME=~/.cache/huggingface HF_HUB_OFFLINE=0 \
   torchrun --nnodes 1 --nproc_per_node 5 \
-    /nfs/xujr/py/fsdrive_a100_run/LLaMA-Factory/src/train.py \
-    /nfs/xujr/py/fsdrive_a100_run/configs/sft_full_a40.yaml
+    <REPO>/LLaMA-Factory/src/train.py \
+    <REPO>/configs/sft_full_a40.yaml
 ```
 
 (Use full_a40.yaml with proper paths; or modify for FSDP)

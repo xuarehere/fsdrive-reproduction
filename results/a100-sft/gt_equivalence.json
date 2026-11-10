@@ -1,8 +1,8 @@
 {
   "source": {
-    "pred": "/home/hdd4t/xujr/py/FSDrive/results/a100-sft/results_a100_v8.jsonl",
-    "enriched": "/home/hdd4t/xujr/py/FSDrive/data/val_cot_motion_enriched.json",
-    "gt_folder": "/home/hdd4t/xujr/py/FSDrive/tools/data/metrics",
+    "pred": "<REPO>/results/a100-sft/results_a100_v8.jsonl",
+    "enriched": "<REPO>/data/val_cot_motion_enriched.json",
+    "gt_folder": "<REPO>/tools/data/metrics",
     "n_pred": 500,
     "n_paired": 500,
     "n_skipped": 0

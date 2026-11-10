@@ -150,9 +150,11 @@ def fig_bev_fixed_v2(rows, out_path, n=6):
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("--jsonl", default="/nfs/xujr/py/fsdrive_a100_run/results_a100_v8.jsonl")
-    ap.add_argument("--enriched", default="/nfs/xujr/py/fsdrive_a100_run/LLaMA-Factory/data/val_cot_motion_enriched.json")
-    ap.add_argument("--out_dir", default="/nfs/xujr/py/fsdrive_a100_run/results_viz_v8_paper")
+    ap.add_argument("--jsonl", default="<REPO>/results_a100_v8.jsonl")
+    ap.add_argument("--enriched", default=os.environ.get("FSDRIVE_VAL_ENRICHED",
+        os.environ.get("FSDRIVE_ROOT", "<REPO>")
+        + "/data/val_cot_motion_enriched.json"))
+    ap.add_argument("--out_dir", default="<REPO>/results_viz_v8_paper")
     args = ap.parse_args()
     os.makedirs(args.out_dir, exist_ok=True)
     rows = load_results(args.jsonl, args.enriched)

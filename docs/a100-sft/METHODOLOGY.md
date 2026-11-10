@@ -40,13 +40,13 @@ max_seq_length: 4096
 
 Hardware: 5× A100-PCIE-40GB, DDP via torchrun
 
-Training duration: 4h 38m for 1488 steps (19423 samples × 3 epochs / 5 GPUs ≈ 11653 / batch)
+Training duration: 4h 38m for 1,488 steps (19,840 samples x 3 epochs / batch 40)
 
 ### 1.3 Training outcome
 
 - Final train loss: **0.5419**
 - Loss progression: step10 = 1.019 → step500 = 0.538 → step1000 = 0.515 → step1488 = 0.542
-- Saved adapter: `/nfs/xujr/py/fsdrive_a100_run/LLaMA-Factory/saves/qwen2_vl-2b/sft_full_a100_fulldata/`
+- Saved adapter: `<REPO>/LLaMA-Factory/saves/qwen2_vl-2b/sft_full_a100_fulldata/`
 
 ---
 
@@ -56,7 +56,7 @@ Training duration: 4h 38m for 1488 steps (19423 samples × 3 epochs / 5 GPUs ≈
 
 The raw `val_cot_motion_single.json` lacks `system` and `conversations` fields. We regenerate them by looking up each sample's nuScenes record and computing hints (same logic as training).
 
-**Output**: `LLaMA-Factory/data/val_cot_motion_enriched.json` (4416 samples, motion-rich filter)
+**Output**: `data/val_cot_motion_enriched.json` (4416 samples, motion-rich filter)
 
 ### 2.2 vLLM loading (`dev/infer_a100_v8.py`)
 

@@ -76,8 +76,8 @@
 | 训练配置 | 仓库根 `configs/sft_full_a100_fulldata.yaml` |
 | 推理结果 | 仓库根 `results/a100-sft/` |
 | 精选图（25） | 本目录 `figures/` |
-| 全量图（325） | A100: `/nfs/xujr/py/fsdrive_a100_run/results_viz_*/` |
-| 视频（12） | A100: `/nfs/xujr/py/fsdrive_a100_run/results_videos_continuous_v4/` |
+| 全量图（325） | A100: `<REPO>/results_viz_*/` |
+| 视频（12） | A100: `<REPO>/results_videos_continuous_v4/` |
 | LoRA 权重 | A100: `LLaMA-Factory/saves/qwen2_vl-2b/sft_full_a100_fulldata/` |
 
 ---
@@ -90,7 +90,7 @@
    逐点差异 0.037 m 前向 / 0.079 m 横向；**必须用官方 GT 的数字**
 2. collision rate —— ✅ 已补算：ST-P3 0.07% / UniAD 0.80%（论文报 0.40）；
    本机近似值（未装 scikit-image / pytorch_lightning），L2 不受影响
-3. 评测覆盖 500/4416 样本、15/140 scenes，子集速度分布偏快（7.37 vs 6.33 m/s 中位数）
+3. 评测覆盖 500/4416 样本、4 nuScenes logs (of 18 in the whole val pool)，子集速度分布偏快（7.37 vs 6.33 m/s 中位数）
 4. 不宜宣称"全面超越 FSDrive"（官方 GT 下 ST-P3 Avg 低 8.1%，UniAD Avg 高 2.1%）
 
 详见 [`PERFORMANCE_COMPARISON_REPORT.md`](PERFORMANCE_COMPARISON_REPORT.md) §5 与

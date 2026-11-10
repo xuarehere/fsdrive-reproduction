@@ -16,7 +16,7 @@
 ## Data
 
 ### Available
-- nuScenes-mini (404 samples, 6 cameras) — full mini at `/home/hdd4t/xujr/datasets/nuScenes-mini/`
+- nuScenes-mini (404 samples, 6 cameras) — full mini at `<NUSCENES_ROOT>/nuScenes-mini/`
 - v1.0-trainval cached val (6019 samples, 1 camera) — `create_data/cached_nuscenes_info.pkl`
 - MoVQGAN visual tokens (344 train + 262 val from mini)
 
@@ -33,5 +33,5 @@
 - LLaMA-Factory best ckpt: `LLaMA-Factory/saves/qwen2_vl-2b/sft_lora_mini6cam/checkpoint-500`
 
 ### Server
-- A40 LoRA ckpt: `/nfs/xujr/py/fsdrive_a100_run/LLaMA-Factory/saves/qwen2_vl-2b/sft_lora_long/`
+- A40 LoRA ckpt: `<REPO>/LLaMA-Factory/saves/qwen2_vl-2b/sft_lora_long/`
 - Qwen2-VL-2B-Instruct: `~/.cache/huggingface/hub/models--Qwen--Qwen2-VL-2B-Instruct/`

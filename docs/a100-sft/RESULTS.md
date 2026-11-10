@@ -45,7 +45,7 @@
 > ST-P3 为累积平均 `value[:(i+1)*2].mean()`（1s→[:2], 2s→[:4], 3s→[:6]，**起点 index 0**），
 > UniAD 为单时刻 `idx 1/3/5`，Avg = 三者均值。
 > 推导与修正记录见 `docs/METRIC_CONVENTION_FIX.md`。
-> ⚠️ **评测范围**：500 / 4416 样本、覆盖 15 / 140 scenes、取文件前 500 行（未打乱）；
+> ⚠️ **评测范围**：500 / 4416 样本、覆盖 4 nuScenes logs (of 18 in the whole val pool)、取文件前 500 行（未打乱）；
 > 论文为全量 6019 条。**属方向性对比，非严格同口径。**
 >
 > ⚠️ **2026-11-10 更新**：GT 一致性**已核对**（同坐标系同时间对齐，差异量化见
@@ -99,7 +99,7 @@ Achieved under far more constrained conditions than the paper:
 i.e. **~1/21 the sample-passes (1/15 by epochs) and no CoT architecture change**.
 
 **Caveats that must accompany any external claim**: evaluation covers 500/4416 samples
-and 15/140 scenes; the collision numbers are local approximations (no scikit-image /
+and 4 nuScenes logs (of 18 in the whole val pool); the collision numbers are local approximations (no scikit-image /
 pytorch_lightning on the eval machine); the GT gap is quantified but its root cause
 (upstream ego-pose cache vs our re-integration) is not yet located. Do not state
 "beats FSDrive" without these qualifications — see `docs/PERFORMANCE_COMPARISON_REPORT.md` §5.

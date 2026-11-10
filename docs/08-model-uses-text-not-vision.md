@@ -1,7 +1,7 @@
 # 关键发现：当前 SFT 模型不使用视觉信息
 
 > 实验时间：2026-11-04
-> 地点：183 本机（RTX 3090），transformers 4.49 + peft，adapter = `sft_full_a100_fulldata`（19423 样本 / LoRA r64）
+> 地点：183 本机（RTX 3090），transformers 4.49 + peft，adapter = `sft_full_a100_fulldata`（19,840 样本 / LoRA r64）
 > 复现命令：`dev/debug_infer_local.py --corrupt {none,black,noise}`
 
 ---
@@ -74,8 +74,8 @@
 ## 5. 复现方式
 
 ```bash
-source /home/sutpc/envs/fsdrive/bin/activate
-cd /home/hdd4t/xujr/py/FSDrive
+source <VENV>/bin/activate
+cd <REPO>
 
 # 图像破坏实验
 python dev/debug_infer_local.py --index 7 --n 3 --corrupt none

@@ -192,7 +192,7 @@ ModuleNotFoundError: No module named 'nuscenes'
 /usr/bin/python3        # nuscenes OK, torch 2.4.1+cu121, matplotlib 3.5.3
 ```
 
-本机 `/home/hdd4t/xujr/install/bin/python3.6` 有 numpy/matplotlib/PIL 但**无 nuscenes**，
+本机 `<LOCAL_ENV>/bin/python3.6` 有 numpy/matplotlib/PIL 但**无 nuscenes**，
 因此标定图只能在服务器生成；本地仅能做语法检查（`py_compile`）。
 
 ---
@@ -225,7 +225,7 @@ Bug #4 追加改动：`viz_suite.py` 与 `viz_more_qualitative.py` 停止绘制�
 
 ### 7.3 服务器备份
 
-`/nfs/xujr/py/fsdrive_a100_run/dev_backup_preprojfix`（修正前 `dev/` 的完整拷贝）
+`<REPO>/dev_backup_preprojfix`（修正前 `dev/` 的完整拷贝）
 
 ---
 

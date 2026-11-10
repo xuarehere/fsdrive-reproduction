@@ -85,7 +85,7 @@ class NuSceneCamCalib:
     Trajectory points are assumed on the ground plane (z_ego = 0).
     """
 
-    DATAROOT = '/nfs/xujr/py/datasets/nuScenes'
+    DATAROOT = '<NUSCENES_ROOT>'
 
     def __init__(self, dataroot=DATAROOT, version='v1.0-trainval'):
         from nuscenes.nuscenes import NuScenes
@@ -642,9 +642,11 @@ def fig_executive_dashboard(rows, out_path):
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("--jsonl", default="/nfs/xujr/py/fsdrive_a100_run/results_a100_v8.jsonl")
-    ap.add_argument("--enriched", default="/nfs/xujr/py/fsdrive_a100_run/LLaMA-Factory/data/val_cot_motion_enriched.json")
-    ap.add_argument("--out_dir", default="/nfs/xujr/py/fsdrive_a100_run/results_viz_v8_paper")
+    ap.add_argument("--jsonl", default="<REPO>/results_a100_v8.jsonl")
+    ap.add_argument("--enriched", default=os.environ.get("FSDRIVE_VAL_ENRICHED",
+        os.environ.get("FSDRIVE_ROOT", "<REPO>")
+        + "/data/val_cot_motion_enriched.json"))
+    ap.add_argument("--out_dir", default="<REPO>/results_viz_v8_paper")
     args = ap.parse_args()
     os.makedirs(args.out_dir, exist_ok=True)
     print(f"[viz] loading {args.jsonl}", flush=True)

@@ -55,7 +55,7 @@ def get_lane_heading(rec, nusc):
 
 ## 🎯 Priority 4: Increase training epochs / data
 
-**Current**: 3 epochs on 19,423 samples (full train split).
+**Current**: 3 epochs on 19,840 samples (full train split).
 
 **Options**:
 1. **More epochs**: 5-7 epochs (paper fine-tuning uses 12 epochs)

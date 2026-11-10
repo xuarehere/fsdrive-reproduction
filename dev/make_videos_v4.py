@@ -36,7 +36,7 @@ def parse_traj(s):
 
 
 class NuSceneHelper:
-    def __init__(self, dataroot='/nfs/xujr/py/datasets/nuScenes', version='v1.0-trainval'):
+    def __init__(self, dataroot='<NUSCENES_ROOT>', version='v1.0-trainval'):
         from nuscenes.nuscenes import NuScenes
         from pyquaternion import Quaternion
         self.nusc = NuScenes(version=version, dataroot=dataroot, verbose=False)
@@ -446,9 +446,11 @@ def video_highway_scene(rows, helper, out_dir):
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("--jsonl", default="/nfs/xujr/py/fsdrive_a100_run/results_a100_v8.jsonl")
-    ap.add_argument("--enriched", default="/nfs/xujr/py/fsdrive_a100_run/LLaMA-Factory/data/val_cot_motion_enriched.json")
-    ap.add_argument("--out_dir", default="/nfs/xujr/py/fsdrive_a100_run/results_videos_continuous_v4")
+    ap.add_argument("--jsonl", default="<REPO>/results_a100_v8.jsonl")
+    ap.add_argument("--enriched", default=os.environ.get("FSDRIVE_VAL_ENRICHED",
+        os.environ.get("FSDRIVE_ROOT", "<REPO>")
+        + "/data/val_cot_motion_enriched.json"))
+    ap.add_argument("--out_dir", default="<REPO>/results_videos_continuous_v4")
     args = ap.parse_args()
     os.makedirs(args.out_dir, exist_ok=True)
     rows = load_results(args.jsonl, args.enriched)

@@ -152,7 +152,7 @@ Examples:
 ## 🔄 How to regenerate any subset
 
 ```bash
-cd /nfs/xujr/py/fsdrive_a100_run
+cd <REPO>
 
 # All figures (regenerates everything)
 /usr/bin/python3 dev/viz_cam_indiv.py

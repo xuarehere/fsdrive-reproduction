@@ -195,7 +195,7 @@ For n=500, 95% CI is very tight (±0.07 m for ADE ≈ 0.75).
 | Fine-tuning | 12 epochs | 3 epochs |
 | Backbone | Qwen2-VL-2B | Qwen2-VL-2B |
 | LoRA rank | 64 | 64 |
-| Training data | ~24K | 19,423 |
+| Training data | ~24K | 19,840 |
 | Spatio-temporal CoT | Yes (visual gen) | No |
 | Goal (LEFT/RIGHT) | Works (after lane fix) | Always FORWARD |
 

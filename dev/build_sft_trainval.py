@@ -7,10 +7,10 @@ from nuscenes.nuscenes import NuScenes
 from nuscenes.map_expansion.map_api import NuScenesMap
 import torch
 import math
-sys.path.insert(0, '/nfs/xujr/py/fsdrive_a100_run/MoVQGAN')
+sys.path.insert(0, '<REPO>/MoVQGAN')
 from movqgan import get_movqgan_model
 
-dataroot = '/nfs/xujr/py/datasets/nuScenes'
+dataroot = '<NUSCENES_ROOT>'
 print('Loading NuScenes...', flush=True)
 nusc = NuScenes(version='v1.0-trainval', dataroot=dataroot, verbose=True)
 print(f'samples: {len(nusc.sample)}', flush=True)
@@ -80,7 +80,7 @@ USER_TEMPLATE = (
 )
 
 # Build SFT data
-splits = json.load(open('/nfs/xujr/py/fsdrive_a100_run/create_data/full_split.json'))
+splits = json.load(open('<REPO>/create_data/full_split.json'))
 train_set = set(splits['train'])
 val_set = set(splits['val'])
 
@@ -222,16 +222,16 @@ for rec in nusc.sample:
 print(f'Total val: {len(out_val)}, high-speed: {n_high_val}', flush=True)
 
 # Save
-os.makedirs('/nfs/xujr/py/fsdrive_a100_run/LLaMA-Factory/data', exist_ok=True)
-with open('/nfs/xujr/py/fsdrive_a100_run/LLaMA-Factory/data/train_cot_motion.json', 'w') as f:
+os.makedirs('<REPO>/LLaMA-Factory/data', exist_ok=True)
+with open('<REPO>/LLaMA-Factory/data/train_cot_motion.json', 'w') as f:
     json.dump(out_train, f)
-with open('/nfs/xujr/py/fsdrive_a100_run/LLaMA-Factory/data/val_cot_motion_single.json', 'w') as f:
+with open('<REPO>/LLaMA-Factory/data/val_cot_motion_single.json', 'w') as f:
     json.dump(out_val, f)
-with open('/nfs/xujr/py/fsdrive_a100_run/MoVQGAN/gt_indices_sft.json', 'w') as f:
+with open('<REPO>/MoVQGAN/gt_indices_sft.json', 'w') as f:
     json.dump({**gt_train, **gt_val}, f)
 
 # Also fix dataset_info.json
-info_path = '/nfs/xujr/py/fsdrive_a100_run/LLaMA-Factory/data/dataset_info.json'
+info_path = '<REPO>/LLaMA-Factory/data/dataset_info.json'
 info = json.load(open(info_path))
 info['train_cot_motion'] = {
     'file_name': 'train_cot_motion.json',

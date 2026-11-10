@@ -6,18 +6,21 @@ from tqdm import tqdm
 from nuscenes.nuscenes import NuScenes
 from nuscenes.map_expansion.map_api import NuScenesMap
 import torch
-sys.path.insert(0, '/nfs/xujr/py/fsdrive_a100_run/MoVQGAN')
+sys.path.insert(0, '<REPO>/MoVQGAN')
 from movqgan import get_movqgan_model
 
 ap = argparse.ArgumentParser()
 ap.add_argument('--start', type=int, default=0)
 ap.add_argument('--end', type=int, default=-1)  # -1 = all
-ap.add_argument('--out', type=str, default='/nfs/xujr/py/fsdrive_a100_run/LLaMA-Factory/data/train_cot_motion.json')
-ap.add_argument('--val-out', type=str, default='/nfs/xujr/py/fsdrive_a100_run/LLaMA-Factory/data/val_cot_motion.json')
-ap.add_argument('--gt-out', type=str, default='/nfs/xujr/py/fsdrive_a100_run/LLaMA-Factory/data/val_cot_motion_tokens.json')
+ap.add_argument('--out', type=str, default='<REPO>/LLaMA-Factory/data/train_cot_motion.json')
+ap.add_argument('--val-out', type=str,
+                default=os.environ.get('FSDRIVE_VAL_SINGLE',
+                    os.environ.get('FSDRIVE_ROOT', '<REPO>')
+                    + '/data/val_cot_motion_single.json'))
+ap.add_argument('--gt-out', type=str, default='<REPO>/LLaMA-Factory/data/val_cot_motion_tokens.json')
 ARGS = ap.parse_args()
 
-dataroot = '/nfs/xujr/py/datasets/nuScenes'
+dataroot = '<NUSCENES_ROOT>'
 print('Loading NuScenes...', flush=True)
 nusc = NuScenes(version='v1.0-trainval', dataroot=dataroot, verbose=True)
 print('Loading MoVQGAN...', flush=True)
@@ -86,9 +89,9 @@ USER_TEMPLATE = (
     'Reply with ONLY the line: Trajectory:[(x1,y1),(x2,y2),(x3,y3),(x4,y4),(x5,y5),(x6,y6)]'
 )
 
-_sp = '/nfs/xujr/py/datasets/nuScenes/v1.0-trainval/v1.0-trainval/splits.json'
+_sp = '<NUSCENES_ROOT>/v1.0-trainval/v1.0-trainval/splits.json'
 if not os.path.exists(_sp):
-    _sp = '/nfs/xujr/py/datasets/nuScenes/v1.0-trainval/splits.json'
+    _sp = '<NUSCENES_ROOT>/v1.0-trainval/splits.json'
 if not os.path.exists(_sp):
     splits = {}  # splits.json not present; train/val split will use scene_token heuristic and full_split.json
 else:
@@ -107,7 +110,7 @@ _END = len(nusc.sample) if ARGS.end < 0 else ARGS.end
 _RANGE = range(ARGS.start, _END)
 print(f'Processing sample indices [{ARGS.start}, {_END}) of {len(nusc.sample)}', flush=True)
 # Pre-load FSDrive split so we can decide gt_key per sample
-_fs_path = '/nfs/xujr/py/fsdrive_a100_run/create_data/full_split.json'
+_fs_path = '<REPO>/create_data/full_split.json'
 if os.path.exists(_fs_path):
     _fs = json.load(open(_fs_path))
     _train_tok = set(_fs.get('train', []))
@@ -185,7 +188,7 @@ for i, rec in enumerate(tqdm(_RANGE, desc='build', mininterval=5)):
 print(f'built (no-split): train={len(out_train)}, val={len(out_val)}, high={n_high}, lane={n_lane_ok}')
 
 # Use FSDrive's official split file
-full_split = json.load(open('/nfs/xujr/py/fsdrive_a100_run/create_data/full_split.json'))
+full_split = json.load(open('<REPO>/create_data/full_split.json'))
 train_tokens_set = set(full_split['train']); val_tokens_set = set(full_split['val'])
 out_train = [it for it in out_train if it['id'] in train_tokens_set]
 out_val = [it for it in out_val if it['id'] in val_tokens_set]
@@ -193,7 +196,7 @@ out_val = [it for it in out_val if it['id'] in val_tokens_set]
 print(f'after split: train={len(out_train)}, val={len(out_val)}')
 
 # Save
-os.makedirs('/nfs/xujr/py/fsdrive_a100_run/LLaMA-Factory/data', exist_ok=True)
+os.makedirs('<REPO>/LLaMA-Factory/data', exist_ok=True)
 with open(ARGS.out, 'w') as f:
     json.dump(out_train, f)
 print(f'Wrote {len(out_train)} train to {ARGS.out}')
@@ -255,6 +258,6 @@ with open(ARGS.val_out + '_single', 'w') as f:
 print(f'Wrote {len(val_out)} val (single)')
 
 # Save visual tokens
-with open('/nfs/xujr/py/fsdrive_a100_run/MoVQGAN/gt_indices_sft.json', 'w') as f:
+with open('<REPO>/MoVQGAN/gt_indices_sft.json', 'w') as f:
     json.dump({**gt_train, **gt_val}, f)
 print(f'Wrote {len(gt_train)+len(gt_val)} visual tokens to {ARGS.gt_out}')

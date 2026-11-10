@@ -51,7 +51,7 @@
 
 ## Server-side state
 
-- **Data synced**: 10/10 blobs downloaded to `/nfs/xujr/py/datasets/nuScenes/` (~280 GB blobs)
+- **Data synced**: 10/10 blobs downloaded to `<NUSCENES_ROOT>/` (~280 GB blobs)
 - **Metadata extracted**: v1.0-trainval/ directory has all JSON metadata (sample.json, scene.json, etc.)
 - **Maps extracted**: maps/ directory has basemaps for boston-seaport, singapore-onenorth, etc.
 - **HD map extracted**: expansion/ directory has lane JSON for HD map context

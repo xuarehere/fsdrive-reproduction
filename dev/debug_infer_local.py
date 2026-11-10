@@ -40,7 +40,7 @@ LOCAL_ADAPTER = os.path.join(REPO_ROOT, "models", "adapter_fulldata")
 LOCAL_VAL = os.path.join(REPO_ROOT, "data", "val_cot_motion_enriched.json")
 LOCAL_V8 = os.path.join(REPO_ROOT, "data", "results_a100_v8.jsonl")
 LOCAL_IMAGE_ROOT = os.path.join(REPO_ROOT, "data", "nuscenes_samples")
-REMOTE_IMAGE_PREFIX = "/nfs/xujr/py/datasets/nuScenes/samples"
+REMOTE_IMAGE_PREFIX = "<NUSCENES_ROOT>/samples"
 
 
 def parse_traj(s):

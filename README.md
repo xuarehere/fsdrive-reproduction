@@ -125,7 +125,7 @@ does not establish that a trajectory is safe.**
   `skimage.draw.polygon` / `pytorch_lightning.Metric` (neither package is installed on
   this machine), so it is an **approximation**; the L2 numbers come from the official
   evaluator itself.
-- Coverage is 500 / 4,416 samples and 15 / 140 scenes; no full-val evaluation, no
+- Coverage is 500 / 4,416 samples and 4 nuScenes logs (of 18 in the whole val pool); no full-val evaluation, no
   confidence intervals across resampled subsets.
 
 ---
@@ -140,7 +140,7 @@ does not establish that a trajectory is safe.**
 - a crash-resilient vLLM inference engine (TP=4, incremental JSONL flush, `setsid` detachment),
 - the official dual-metric evaluation, re-derived, self-checked, **and run end-to-end
   through the upstream evaluator** (including the collision rate),
-- 300+ figures and 12 videos generated with **real nuScenes calibration**,
+- 225 figures and 31 videos generated with **real nuScenes calibration**,
 - a three-layer error-attribution framework (axis / speed / failure-mode).
 
 **Is not** — a claim of end-to-end visual planning. The released weights are an
@@ -159,7 +159,7 @@ of the published numbers*, not a demonstration of visual reasoning.
    by an equivalent local implementation of `skimage.draw.polygon` /
    `pytorch_lightning.Metric` (this machine has neither installed); the L2 numbers come
    from the official evaluator itself and are unaffected.*
-3. Coverage is 500 / 4,416 samples and 15 / 140 scenes; the subset's median speed
+3. Coverage is 500 / 4,416 samples and 4 nuScenes logs (of 18 in the whole val pool); the subset's median speed
    (7.37 m/s) is faster than the full pool (6.33 m/s).
 4. The comparison is **directional**, not a strict head-to-head benchmark.
 
@@ -219,6 +219,7 @@ fsdrive-reproduction/
 ├── requirements.txt
 │
 ├── dev/                          ← all scripts are ours (see NOTICE)
+│   ├── env.sh                    ← every path/host constant lives here
 │   ├── build_sft_trainval.py     ← training-set builder
 │   ├── enrich_val_with_hints.py  ← val-side hint reconstruction
 │   ├── infer_a100_v8.py          ← vLLM inference engine (crash-resilient)
@@ -226,8 +227,8 @@ fsdrive-reproduction/
 │   ├── recompute_official_metrics.py  ← drives the official evaluator (L2 + collision)
 │   ├── diagnose_gt_equivalence.py     ← official GT vs our reconstructed GT
 │   ├── debug_infer_local.py      ← vision-ablation harness
-│   ├── viz_*.py                  ← 14 figure scripts
-│   └── make_video*.py            ← video generation
+│   ├── viz_*.py                  ← 9 figure scripts
+│   └── make_video*.py            ← 3 video scripts
 │
 ├── configs/
 │   └── sft_full_a100_fulldata.yaml

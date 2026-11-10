@@ -1,8 +1,8 @@
 {
   "source": {
-    "pred_jsonl": "/home/hdd4t/xujr/py/FSDrive/data/results_a100_v8.jsonl",
+    "pred_jsonl": "<REPO>/data/results_a100_v8.jsonl",
     "n_samples": 500,
-    "enriched": "/home/hdd4t/xujr/py/FSDrive/data/val_cot_motion_enriched.json",
+    "enriched": "<REPO>/data/val_cot_motion_enriched.json",
     "gt_folder": "tools/data/metrics",
     "match": "tools/match.py (官方, 按下标对齐)",
     "eval": "tools/evaluation/evaluation.py (官方)",

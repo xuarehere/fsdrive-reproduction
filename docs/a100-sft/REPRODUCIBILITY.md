@@ -31,12 +31,12 @@
   `/home/user/.cache/huggingface/hub/models--Qwen--Qwen2-VL-2B-Instruct/snapshots/895c3a49bc3fa70a340399125c650a463535e71c/`
 
 ### Trained LoRA adapter (~300 MB)
-- Path: `/nfs/xujr/py/fsdrive_a100_run/LLaMA-Factory/saves/qwen2_vl-2b/sft_full_a100_fulldata/`
+- Path: `<REPO>/LLaMA-Factory/saves/qwen2_vl-2b/sft_full_a100_fulldata/`
 - Contains: `adapter_model.safetensors` + tokenizer + chat template
 - Training loss curve: see `trainer_log.jsonl`
 
 ### nuScenes data
-- Full v1.0-trainval at `/nfs/xujr/py/datasets/nuScenes/`
+- Full v1.0-trainval at `<NUSCENES_ROOT>/`
 - 28,130 train / 6,019 val samples, 8 map locations, 6 cameras per frame
 - Pre-enriched val (4416 samples with system/conversations): `results/val_cot_motion_enriched.json`
 
@@ -46,14 +46,14 @@
 
 ### 1. Enrich val data with hints (1 min)
 ```bash
-cd /nfs/xujr/py/fsdrive_a100_run
+cd <REPO>
 /usr/bin/python3 dev/enrich_val_with_hints.py
 # Output: LLaMA-Factory/data/val_cot_motion_enriched.json (4416 samples)
 ```
 
 ### 2. Run inference (50 min on 5×A100)
 ```bash
-cd /nfs/xujr/py/fsdrive_a100_run
+cd <REPO>
 
 # Use tmux/setsid for SSH resilience
 nohup /tmp/run_infer_v8.sh &
@@ -74,7 +74,7 @@ setsid /home/user/miniconda3/envs/vllm/bin/python3 -u dev/infer_a100_v8.py \
 ### 3. Generate all visualizations (15-30 min depending on which you run)
 
 ```bash
-cd /nfs/xujr/py/fsdrive_a100_run
+cd <REPO>
 
 # A) Per-sample + combined batch (104 files)
 /usr/bin/python3 dev/viz_cam_indiv.py
@@ -104,12 +104,18 @@ cd /nfs/xujr/py/fsdrive_a100_run
 
 ### 5. (Optional) Re-train LoRA from scratch (~5h on 5×A100)
 ```bash
-cd /nfs/xujr/py/fsdrive_a100_run/LLaMA-Factory
-env CUDA_VISIBLE_DEVICES=3,4,5,6,7 PYTHONPATH=src \
-  HF_HOME=/home/user/.cache/huggingface TRANSFORMERS_CACHE=/home/user/.cache/huggingface \
-  HF_HUB_OFFLINE=1 TRANSFORMERS_OFFLINE=1 TOKENIZERS_PARALLELISM=false \
-  torchrun --standalone --nproc_per_node=5 --master_port=29501 \
-  src/train.py sft_full_a100_fulldata.yaml
+# NOTE: the yaml lives in configs/, not in LLaMA-Factory/ — pass the repo path.
+# The launcher wires HF_HOME / offline flags / GPU list for you:
+cd <REPO>
+bash dev/train_full_sft_a100.sh 5
+
+# Equivalent explicit form (the launcher does exactly this):
+#   cd <REPO>/LLaMA-Factory
+#   env PYTHONPATH=src \
+#     HF_HOME=/home/user/.cache/huggingface \
+#     HF_HUB_OFFLINE=1 TRANSFORMERS_OFFLINE=1 TOKENIZERS_PARALLELISM=false \
+#     torchrun --standalone --nproc_per_node=5 src/train.py \
+#     <REPO>/configs/sft_full_a100_fulldata.yaml
 ```
 
 ---
@@ -160,7 +166,7 @@ If significantly off, check:
 
 To quickly verify the pipeline works:
 ```bash
-cd /nfs/xujr/py/fsdrive_a100_run
+cd <REPO>
 /usr/bin/python3 dev/infer_a100_v8.py --max_samples 5 --out /tmp/test.jsonl --metrics_out /tmp/test.metrics.json
 # Should complete in ~2 min, output 5 predictions
 ```
