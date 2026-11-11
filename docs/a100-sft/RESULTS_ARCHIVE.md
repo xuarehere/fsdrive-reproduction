@@ -59,7 +59,7 @@
 | 配置 | `configs/sft_full_a100_fulldata.yaml` (955 B) |
 | 框架 | LLaMA-Factory + PyTorch DDP |
 | 硬件 | 5 × A100-PCIE-40GB |
-| 数据 | 19,849 train (nuScenes, speed ≥ 0.05 m/s) |
+| 数据 | 19,849 train (nuScenes, motion-rich: 3 s displacement ≥ 0.5 m) |
 | 轮次 / 步数 | 3 epochs / 1,488 steps |
 | 墙钟时间 | 4h 38m 14.78s (16,694.79 s) |
 | 吞吐 | 3.567 samples/s |

@@ -1,6 +1,6 @@
 # FSDrive A100 SFT — 项目进展（107 侧）
 
-> **最后更新：2026-11-10**
+> **最后更新：2026-11-11**
 > **本文 = 状态**（现在是什么）。**怎么做** 见 `dev/WORKFLOW.md`。**数字的取证与冲突清单** 见 `TASK_STATE.md` 与
 > `dev/00-learn/11-career/02-事实与数字总账.md`。
 > ⚠️ 三个文件角色不重叠，改动时只改对应的那一份。
@@ -26,10 +26,11 @@
 | 5 | **官方评测器跑通 + collision rate**（本机首次） | ✅ | `results/official_metrics_local/metrics_official_convention.json` |
 | 6 | **GT 等价性核对**（解释 0.447 vs 0.487） | ✅ | `results/official_metrics_local/gt_equivalence.json` |
 | 7 | 坐标系约定错配修正 | ✅ | `dev/recompute_official_metrics.py` |
-| 8 | 视觉消融（证明模型不用图像） | ✅ | `docs/08-model-uses-text-not-vision.md` |
+| 8 | 视觉消融（跨场景换图对照，证明模型不用图像） | ✅ | `docs/08-model-uses-text-not-vision.md`、`results/ablation_vision.json` |
 | 9 | 论文级图表 225 张 + 视频 31 段 | ✅ | `dev/00-learn/04-inference-eval/06-图表视频产出清单.md` |
 | 10 | 183 本机调试环境（与 A100 v8 一致性已验证） | ✅ | `docs/07-local-debug-guide.md` |
 | 11 | **工作流治理**：单一真源 / 唯一同步脚本 / lint 守卫 | ✅ | `dev/WORKFLOW.md`、`tools/lint_paths.sh` |
+| 12 | **全 val 4,416 条本机推理**（进行中，2026-11-11 起） | 🚧 | `results/local-full-val/`、`logs/infer_local_full.log` |
 
 ---
 
@@ -69,7 +70,9 @@
 
 ## 4. 当前发现（结论性）
 
-1. **模型不使用视觉** —— 图像换全黑/纯噪声，输出逐点差 ≈ 0；抽掉 speed hint 则 ADE 劣化 **3.2×**。
+1. **模型不使用视觉** —— 跨场景换图（换成另一个真实场景的六路图）与换成纯黑的扰动幅度
+   **统计上不可区分**（中位 3 cm，p=0.08）；抽掉 speed hint 则模型坍缩成唯一输出，
+   且换图与否逐位相同。
    当前产物本质是「speed → trajectory」的文本回归器，属于 **ego 运动学基线**，不是视觉规划指标。
 2. **GT 来源会移动 9% 的结论** —— 同一批预测、同一套聚合口径，只换 GT 源就 0.447 → 0.487。
    成因是未来位姿的积分/插值方式不同，不是取整误差（已证伪）。
@@ -110,12 +113,16 @@
 
 | 优先级 | 动作 | 成本 | 谁执行 |
 |---|---|---|---|
-| ★1 | `./tools/sync_to_107.sh` —— 把新工作流脚本同步到 107 | 1 min | **用户**（自动模式被拦） |
-| ★2 | `./tools/release_public.sh --push` —— 发布公开仓 | 1 min | **用户**（需要 PAT） |
-| ★3 | 全 val 4,416 条重测（本机 transformers ~3 s/条） | ~4 h | Claude（本机） |
-| ★4 | **条件化 speed-drop 重训**：30–50% 样本屏蔽 speed hint，强迫模型用图像 | ~5 h（5×A100） | Claude（107） |
-| ★5 | LoRA adapter 上传 HuggingFace Hub（`xuarehere/fsdrive-qwen2vl-lora`） | 10 min | 用户授权后 |
-| 6 | 按 `docs/08-*.md` §4.3 补视觉监督 | 待定 | — |
+| ★1 | 全 val 4,416 条重测（**已在跑**，本机 transformers ~4 s/条） | ~4.9 h | Claude（本机，进行中） |
+| ★2 | 全量预测出来后跑官方口径 + collision（`recompute_official_metrics.py --pred results/local-full-val/preds.jsonl --n 0`） | 10 min | Claude（183） |
+| ★3 | `./tools/sync_to_107.sh` —— 把新工作流脚本同步到 107 | 1 min | **用户**（自动模式被拦） |
+| ★4 | `./tools/release_public.sh` + `python tools/push_github.py` —— 发布两个仓 | 2 min | **用户**（需要 PAT 在 git 凭据库里） |
+| ★5 | **条件化 speed-drop 重训**：30–50% 样本屏蔽 speed hint，强迫模型用图像 | ~5 h（5×A100） | Claude（107，需先同步） |
+| ★6 | LoRA adapter 上传 HuggingFace Hub（`xuarehere/fsdrive-qwen2vl-lora`） | 10 min | 用户授权后 |
+| 7 | 按 `docs/08-*.md` §4.3 补视觉监督 | 待定 | — |
+
+> **★5 的坑（已在消融里踩到）**：把 hint **置零**会让模型坍缩成常数输出（唯一预测数 = 1）。
+> 训练时应做**随机遮蔽/扰动**而不是全置零，并监控"预测多样性"，否则直接学出常数模型。
 
 ---
 
@@ -133,6 +140,8 @@
 | `dev/recompute_official_metrics.py` | **官方评测器 + collision**（只在 183 跑） |
 | `dev/diagnose_gt_equivalence.py` | GT 等价性核对（只在 183 跑） |
 | `dev/debug_infer_local.py` | 本机单样本调试 + `--corrupt` 消融 |
+| `dev/ablation_vision.py` | **视觉消融电池**（含跨场景换图对照，7 个条件一次跑完） |
+| `dev/infer_local_batch.py` | **本机全量推理**（transformers，增量落盘，不占公共算力） |
 | `tools/sync_to_107.sh` | **唯一的** 183→107 代码同步 + 版本戳 |
 | `tools/fetch_results_107.sh` | 107→183 结果回收（`--tag` 支持） |
 | `tools/remote_107.sh` | 远程 GPU 运维（`gpus/pick/run/tmux/rev/logs/exec`） |

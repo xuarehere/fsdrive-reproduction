@@ -65,7 +65,7 @@ bash dev/train_full_sft_a100.sh
 | framework | LLaMA-Factory (submodule) + PyTorch DDP |
 | adapter | LoRA r=64, α=128, on q/k/v/o + gate/up/down |
 | frozen | vision tower, multi-modal projector |
-| data | 19,849 samples, motion-rich filter (speed ≥ 0.05 m/s) |
+| data | 19,849 samples, motion-rich filter (**3 s displacement >= 0.5 m**, not a speed threshold) |
 | schedule | 3 epochs, 1,488 steps, lr 1e-4 cosine, warmup 5%, bf16 |
 | wall clock | 4 h 38 m 14.78 s (5× A100) |
 | final loss | **0.5419** (1.0194 → 0.5382 → 0.5152 → 0.5419) |
@@ -191,9 +191,16 @@ python dev/debug_infer_local.py --index 7 --n 3 --corrupt black
 python dev/debug_infer_local.py --index 7 --n 3 --corrupt noise
 ```
 
-Expected: `--corrupt black` and `--corrupt noise` produce predictions identical to
-`none` to within float noise, while removing the `Current speed` hint degrades
-ADE by 3.2×.
+Expected: `--corrupt black` and `--corrupt noise` produce predictions close to
+`none` (median shift ~3 cm over 50 samples), while removing the `Current speed`
+hint makes the model collapse to a single constant trajectory.
+
+For the decisive control -- swap in another real scene's six views -- use the
+ablation battery:
+
+```bash
+python dev/ablation_vision.py --n 50 --min_speed 1.0
+```
 
 ---
 

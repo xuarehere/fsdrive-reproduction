@@ -90,7 +90,7 @@ README 写 "19,849 motion-rich nuScenes train samples" —— 需要区分两个
 
 | 数 | 值 | 含义 |
 |---|---|---|
-| 数据集条数 | 19,849 | `train_cot_motion` 里 speed ≥ 0.05 过滤后的样本总数（文档记录） |
+| 数据集条数 | 19,849 | `train_cot_motion` 里 motion-rich 过滤（3 秒位移 ≥ 0.5 m）后的样本总数 |
 | **实际训练消费** | **19,840** | 496 step/epoch × 有效 batch 40 = 19,840/epoch（1488 步 ÷ 3 epoch，实测） |
 
 差 9 条。**具体原因未核实**（构建脚本里确有 `except: continue` 会静默丢弃缺视觉 token 的样本，

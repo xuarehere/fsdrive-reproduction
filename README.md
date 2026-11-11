@@ -37,8 +37,10 @@ while the 3 s horizon is behind by 1.1% (ST-P3) and 13.0% (UniAD).
 
 **We then ablated *why*. The headline result: the reproduced model does not use the
 camera images at all.** It is a text-conditioned `speed → trajectory` regressor.
-Replace all six views with black or random noise and the predictions are unchanged;
-remove the `Current speed` hint and ADE degrades 3.2×.
+Swap a sample's six views for a *different real scene's* six views and the prediction
+moves by the same amount (median 3 cm) as replacing them with pure black — statistically
+indistinguishable. Remove the `Current speed` hint and the model collapses to a single
+constant trajectory, again bit-identical under a scene swap.
 
 That means the published trajectory metrics, as reproduced here, are matched by an
 **ego-kinematics baseline** — a materially different claim from end-to-end visual
@@ -72,12 +74,34 @@ difference: 0.037 m forward, 0.079 m lateral), so the metrics are trustworthy; b
 
 ### 2. The reproduced model ignores vision
 
-| Experiment | Result |
-|---|---|
-| Replace all 6 views with **black** | Predictions unchanged to 0.01–0.4 m |
-| Replace all 6 views with **noise** | Predictions unchanged to 0.01–0.4 m |
-| Change image resolution (`max_pixels` 262144 → 589824) | Predictions **bit-identical** |
-| **Remove** the `Current speed` / `Vehicle` hints (images intact) | ADE 0.597 → **1.903** (3.2× worse) |
+The decisive control is a **cross-sample swap**: replace a sample's six images with
+another real scene's six images, slot by slot (camera semantics and image statistics
+stay realistic), and leave the text hints untouched. Black and noise cannot answer
+this, because they destroy the pixel content *and* the low-order statistics at once.
+
+| Experiment (50 samples, speed ≥ 1 m/s) | ADE (m) | Δ vs baseline (median) |
+|---|---|---|
+| Baseline (real images + full hints) | **0.754** | — |
+| All 6 views **black** | 0.766 | 0.030 m |
+| All 6 views **noise** | 0.756 | 0.028 m |
+| **Camera order reversed** | 0.755 | 0.020 m |
+| **Real images from a different scene** | 0.743 | **0.030 m** |
+| **Hints zeroed** (images intact) | 11.03 | mode collapse → a single all-zero output |
+| **Hints zeroed + different scene** | 11.03 | **bit-identical to the row above** |
+
+Two things follow:
+
+- Swapping in a completely different real scene perturbs the output by the **same amount
+  as replacing the image with pure black** (paired t-test p = 0.08, Wilcoxon p = 0.30).
+  If the model were reading the scene, real-but-wrong content would have to behave
+  differently from no content at all. It does not.
+- With the hints removed, the model's output collapses to one constant trajectory and is
+  **bit-identical** whether the images are the original scene or a different one. When the
+  model actually needs information from outside the text, the images supply exactly zero.
+
+The earlier 3.2× figure came from *deleting* the hint lines (an out-of-distribution
+prompt); *zeroing* them (a legal "stand still" state) instead triggers mode collapse —
+the same collapse that produced the original 62 %-identical v6 predictions.
 
 The model sources its information from the prompt, not the pixels.
 
@@ -116,11 +140,10 @@ does not establish that a trajectory is safe.**
 
 ### Known limitations of this reproduction
 
-- The vision ablation replaces the pixels (black / noise / resolution) but **does not**
-  swap in images from a *different* scene. A shuffle control would separate "the model
-  ignores images" from "the model reads only low-order image statistics (brightness,
-  layout)". The black/noise result already points strongly at the former, but the control
-  has not been run — `dev/debug_infer_local.py --corrupt shuffle` implements it.
+- The vision ablation covers 50 samples at speed ≥ 1 m/s with greedy decoding; the
+  residual image contribution is a median of 3 cm, so a much smaller genuine visual
+  effect could hide inside it. The cross-scene swap control rules out *scene content*,
+  not a vanishingly small low-order effect.
 - The collision rate was computed with an equivalent local implementation of
   `skimage.draw.polygon` / `pytorch_lightning.Metric` (neither package is installed on
   this machine), so it is an **approximation**; the L2 numbers come from the official
