@@ -1,16 +1,60 @@
-# FSDrive Reproduction — nuScenes Trajectory Planning
+# FSDrive End-to-End VLA Planning, Chassis Control & Interactive Showcase Platform
 
-> An independent reproduction of **FutureSightDrive** *(NeurIPS 2025 Spotlight)*,
-> together with a systematic ablation of **what the published trajectory-planning
-> metrics actually measure**.
+> An independent reproduction and full-stack engineering extension of **FutureSightDrive** *(NeurIPS 2025 Spotlight)* — unifying **6-camera VLA planning**, **visual-grounding ablation & repair**, **calibrated `CAM_FRONT` 3D road-carpet projection**, **2D bicycle MPC + CAN chassis control**, and an **offline interactive HTTP driving cockpit (12 single-frame scenarios + 12 continuous driving videos / 409 frames)**.
 >
-> Upstream paper: *FutureSightDrive: Thinking Visually with Spatio-Temporal CoT for
-> Autonomous Driving* — Zeng et al., Amap/Alibaba + Xi'an Jiaotong University + DAMO Academy.
+> Upstream paper: *FutureSightDrive: Thinking Visually with Spatio-Temporal CoT for Autonomous Driving* — Zeng et al., Amap/Alibaba + Xi'an Jiaotong University + DAMO Academy.  
 > Upstream code: [`MIV-XJTU/FSDrive`](https://github.com/MIV-XJTU/FSDrive) · [arXiv:2505.17685](https://arxiv.org/abs/2505.17685) · [project page](https://miv-xjtu.github.io/FSDrive.github.io)
 
 ---
 
-## TL;DR
+## 🚀 Flagship Deliverable: Interactive End-to-End VLA & Control Platform
+
+Beyond reproducing and auditing the offline benchmark, this repository ships a **production-style, zero-CDN local HTTP driving cockpit** (`aiohttp` + HTML5 Canvas) that closes the full loop from raw 6-camera perception to safety-checked chassis CAN frames on a single GPU:
+
+```mermaid
+flowchart LR
+    A["Stage 1 · Multimodal Input<br/>6-Cam Surround + Ego Kinematics"] --> B["Stage 2 · VLA Inference<br/>Qwen2-VL-2B + 73.86M LoRA<br/>Prefill Top-5 Logits + 69-tok Decode"]
+    B --> C["Stage 3 · Trajectory & 3D Projection<br/>(6,2) Ego Waypoints + BEV<br/>Calibrated CAM_FRONT 3D Road Carpet"]
+    C --> D["Stage 4 · Downstream Chassis Control<br/>20Hz CubicSpline + Pure Pursuit<br/>2D Bicycle MPC + 0.4g Safety → CAN"]
+    D --> E["HTTP Driving Cockpit (Port 8791)<br/>12 Curated Cases · 12 Videos (409 frames)<br/>Live GPU Streaming · Custom 6-Cam Upload"]
+```
+
+### Core Platform Modules
+
+| Module | Files | Highlights |
+|---|---|---|
+| **1. Unified 4-Stage Planner & Controller** | [`dev/infer_and_control.py`](dev/infer_and_control.py) | Reusable `FSDriveEndToEndPlanner` with hot-swappable `adapter_p4_visual_grounded` (4,416-sample ST-P3 `0.52 m`, Col `0.16%`, `17.5×` swap sensitivity), `adapter_fulldata`, and base Qwen2-VL-2B; outputs `(6,2)` waypoints, Prefill Top-5 logits, Pure Pursuit, 2D bicycle MPC (`0.004 m` tracking error), and `0.4g` safety-checked CAN frames |
+| **2. Calibrated `CAM_FRONT` 3D Road-Carpet Projection** | [`dev/infer_and_control.py`](dev/infer_and_control.py)<br>[`dev/web_static/index.html`](dev/web_static/index.html) | Uses true per-sample nuScenes camera intrinsics `K` and extrinsics `R/t` across all 4,416 val frames to project a perspective-accurate **1.8 m vehicle-width glowing road carpet**, 20 Hz `CubicSpline`, MPC curve, Pure Pursuit lookahead target, and timed waypoint labels (`0.5s–3.0s`) side-by-side with BEV |
+| **3. 12 Curated Scenarios + Live Grounding Lab** | [`dev/web_demo_server.py`](dev/web_demo_server.py)<br>[`dev/web_static/index.html`](dev/web_static/index.html) | 12 diverse scenarios (Singapore One-North/Queenstown/Holland Village & Boston Seaport; day & night; sharp turns, high-speed cruise, zero-speed launch), **custom 6-camera image upload**, live counterfactual speed/yaw-rate editing, and one-click `P4 vs Fulldata` scene-swap grounding ablation |
+| **4. 12 Continuous Driving Video Sequences (409 Frames)** | [`dev/web_demo_server.py`](dev/web_demo_server.py)<br>[`dev/web_static/index.html`](dev/web_static/index.html) | 12 continuous 2 Hz driving sequences (33–35 frames / ~17 s each, including 3 night sequences) with synchronized `CAM_FRONT` 3D road-carpet playback, BEV radar, animated steering wheel / throttle / brake / `0.4g` meters, 6-camera strip, clickable telemetry chart, and **live per-frame GPU streaming inference** |
+
+### Selected Continuous Driving Video Results (12 Sequences Total)
+
+| Sequence | Driving Maneuver | Region & Lighting | Frames | P4 Mean ADE | `0.4g` Safety Pass |
+|---|---|---|---:|---:|---:|
+| `seq_01` | Singapore One-North continuous left curve (incl. `#35`) | Singapore · Day | 34 | `0.811 m` | **100.0%** |
+| `seq_04` | Boston Seaport urban right turn | Boston · Day | 33 | `1.123 m` | **100.0%** |
+| `seq_06` | Boston arterial steady cruise (`9.4–10.4 m/s`) | Boston · Day | 34 | **`0.382 m`** | **100.0%** |
+| `seq_08` | Queenstown expressway benchmark (`11.6–13.0 m/s`) | Singapore · Day | 34 | **`0.248 m`** | **100.0%** |
+| `seq_10` | Holland Village low-light S-curve | Singapore · Night | 34 | `0.940 m` | **100.0%** |
+| `seq_12` | Holland Village night high-speed cruise (`9.9–12.4 m/s`) | Singapore · Night | 35 | **`0.498 m`** | **100.0%** |
+
+### One-Command Launch & REST API
+
+```bash
+# Start the local HTTP driving cockpit (loads adapter_p4_visual_grounded on port 8791)
+bash dev/start_web_demo.sh start
+bash dev/start_web_demo.sh status
+
+# Run single-sample end-to-end inference + 3D projection + MPC/CAN control via CLI
+python3 dev/infer_and_control.py --index 35 --adapter p4
+```
+
+Key endpoints: `GET /` (cockpit UI), `GET /api/health`, `GET /api/samples` (12 presets), `GET /api/videos` (12 sequences), `GET /api/video/{video_id}?adapter=p4`, `POST /api/infer` (JSON or 6-camera multipart upload), `POST /api/compare_grounding`.
+
+---
+
+## TL;DR — Reproduction & Vision-Ablation Study
 
 We reproduced the full FSDrive pipeline — LoRA SFT of Qwen2-VL-2B on nuScenes,
 vLLM inference, official ST-P3 / UniAD evaluation — and obtained trajectory errors
@@ -362,18 +406,4 @@ nuScenes samples are redistributed under the terms of the
 | GT equivalence check vs `gt_traj.pkl` | ✅ done, quantified in `GT_EQUIVALENCE_CHECK.md` |
 | Full 4,416-sample evaluation | ✅ done (`adapter_fulldata` & `adapter_p4_visual_grounded`, ST-P3 `0.52 m`, Col `0.16%`) |
 | Vision-dependent variant (conditional speed-drop training) | ✅ done (`adapter_p4_visual_grounded`, swap sensitivity `17.5×` on sample `#35`) |
-| End-to-end inference, MPC/CAN control & HTTP showcase | ✅ done (`dev/infer_and_control.py`, `dev/web_demo_server.py`, `dev/web_static/index.html`, `dev/start_web_demo.sh`) |
-
----
-
-## End-to-End Inference, Downstream Control & Local HTTP Showcase
-
-Beyond offline metrics, `dev/` includes a self-contained four-stage inference-to-control pipeline and an offline local HTTP cockpit:
-
-- **`dev/infer_and_control.py`**: Reusable `FSDriveEndToEndPlanner` (Stage 1 multimodal prompt & processor → Stage 2 Qwen2-VL-2B + LoRA merged decoding & Prefill Top-5 logits → Stage 3 `(6, 2)` trajectory parsing & calibrated nuScenes `CAM_FRONT` 3D road-carpet projection → Stage 4 20 Hz `CubicSpline`, adaptive-lookahead Pure Pursuit, 2D kinematic bicycle MPC, `0.4g` lateral acceleration check, and CAN frame output).
-- **`dev/web_demo_server.py` + `dev/web_static/index.html`**: Local `aiohttp` showcase featuring 12 curated single-frame scenarios (day/night, Singapore & Boston), custom 6-camera image upload, synchronized BEV + `CAM_FRONT` 3D road-carpet overlay, live `P4 vs Fulldata` scene-swap ablation, and 12 continuous driving video sequences (409 frames total, with both instant playback and live per-frame GPU streaming).
-- **Quick start**:
-  ```bash
-  python3 dev/infer_and_control.py --index 35 --adapter p4
-  bash dev/start_web_demo.sh start
-  ```
+| End-to-end inference, MPC/CAN control & HTTP showcase | ✅ done — see [Flagship Deliverable](#-flagship-deliverable-interactive-end-to-end-vla--control-platform) at top |
