@@ -104,8 +104,8 @@ def compute_metrics(records):
         "per_waypoint_L2": pw,
         "ST_P3": stp3,
         "UniAD": uniad,
-        "unique_predictions": len({tuple(np.round(r["_pred"], 4)) for r in records
-                                   if r.get("_pred") is not None}),
+        "unique_predictions": len({tuple(map(tuple, np.round(r["_pred"], 4).tolist()))
+                                   for r in records if r.get("_pred") is not None}),
     }
 
 
@@ -149,7 +149,10 @@ def main():
             if not line:
                 continue
             try:
-                done_ids.add(json.loads(line)["id"])
+                r = json.loads(line)
+                # 只有真正产出了预测的才算完成；空 predict（上次 CUDA 崩溃留下的）必须重跑
+                if r.get("predict"):
+                    done_ids.add(r["id"])
             except Exception:
                 pass
         print(f"[info] resume: 已完成 {len(done_ids)} 条，跳过")
@@ -182,8 +185,15 @@ def main():
                 pred = parse_traj(pred_text)
                 gt = parse_traj(item.get("label"))
             except Exception as e:  # 单条失败不该拖垮整批
-                print(f"[error] index={i} id={item.get('id')}: {e}", flush=True)
+                msg = str(e)
+                is_cuda_fatal = "CUDA" in msg or "cuda" in msg
+                print(f"[error] index={i} id={item.get('id')}: {msg}", flush=True)
                 pred_text, pred, gt = "", None, None
+                if is_cuda_fatal:
+                    # CUDA 上下文已损坏，继续跑只会每条都失败 → 中止，交给 --resume 续
+                    print("[fatal] CUDA 上下文已损坏，中止本轮；重启时加 --resume 从断点续跑", flush=True)
+                    fout.flush()
+                    raise SystemExit(3)
 
             rec = {
                 "id": item["id"],
@@ -197,6 +207,11 @@ def main():
             n_done += 1
             if n_done % args.flush_every == 0:
                 fout.flush()
+                # 长跑时主动回收显存，避免碎片化导致的 CUDA 崩溃
+                try:
+                    torch.cuda.empty_cache()
+                except Exception:
+                    pass
                 el = time.time() - t0
                 rate = n_done / el
                 print(f"[{n_done}/{len(idxs)}] {el / 60:.1f} min  {rate:.3f} samp/s  "

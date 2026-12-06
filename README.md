@@ -360,5 +360,20 @@ nuScenes samples are redistributed under the terms of the
 | Evaluation (ST-P3 / UniAD) | ✅ aligned with official convention **and** official GT |
 | Collision rate | ✅ computed (0.07% / 0.80%) — local-approximation caveat above |
 | GT equivalence check vs `gt_traj.pkl` | ✅ done, quantified in `GT_EQUIVALENCE_CHECK.md` |
-| Full 4,416-sample evaluation | ⬜ pending |
-| Vision-dependent variant (conditional speed-drop training) | 🚧 planned |
+| Full 4,416-sample evaluation | ✅ done (`adapter_fulldata` & `adapter_p4_visual_grounded`, ST-P3 `0.52 m`, Col `0.16%`) |
+| Vision-dependent variant (conditional speed-drop training) | ✅ done (`adapter_p4_visual_grounded`, swap sensitivity `17.5×` on sample `#35`) |
+| End-to-end inference, MPC/CAN control & HTTP showcase | ✅ done (`dev/infer_and_control.py`, `dev/web_demo_server.py`, `dev/web_static/index.html`, `dev/start_web_demo.sh`) |
+
+---
+
+## End-to-End Inference, Downstream Control & Local HTTP Showcase
+
+Beyond offline metrics, `dev/` includes a self-contained four-stage inference-to-control pipeline and an offline local HTTP cockpit:
+
+- **`dev/infer_and_control.py`**: Reusable `FSDriveEndToEndPlanner` (Stage 1 multimodal prompt & processor → Stage 2 Qwen2-VL-2B + LoRA merged decoding & Prefill Top-5 logits → Stage 3 `(6, 2)` trajectory parsing & calibrated nuScenes `CAM_FRONT` 3D road-carpet projection → Stage 4 20 Hz `CubicSpline`, adaptive-lookahead Pure Pursuit, 2D kinematic bicycle MPC, `0.4g` lateral acceleration check, and CAN frame output).
+- **`dev/web_demo_server.py` + `dev/web_static/index.html`**: Local `aiohttp` showcase featuring 12 curated single-frame scenarios (day/night, Singapore & Boston), custom 6-camera image upload, synchronized BEV + `CAM_FRONT` 3D road-carpet overlay, live `P4 vs Fulldata` scene-swap ablation, and 12 continuous driving video sequences (409 frames total, with both instant playback and live per-frame GPU streaming).
+- **Quick start**:
+  ```bash
+  python3 dev/infer_and_control.py --index 35 --adapter p4
+  bash dev/start_web_demo.sh start
+  ```

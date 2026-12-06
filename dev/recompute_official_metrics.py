@@ -94,7 +94,9 @@ def to_official_axes(eval_traj: dict) -> dict:
 def run(cmd, cwd=REPO):
     print("$ " + " ".join(str(c) for c in cmd), flush=True)
     t0 = time.time()
-    p = subprocess.run(cmd, cwd=cwd, capture_output=True, text=True)
+    env = dict(os.environ)
+    env["PYTHONPATH"] = f"{REPO}/dev/_skimage_shim:{REPO}:{env.get('PYTHONPATH', '')}"
+    p = subprocess.run(cmd, cwd=cwd, capture_output=True, text=True, env=env)
     print(p.stdout[-4000:], flush=True)
     if p.returncode != 0:
         print(p.stderr[-4000:], file=sys.stderr, flush=True)

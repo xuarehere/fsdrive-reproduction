@@ -1,0 +1,1770 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>FSDrive · VLA 端到端自动驾驶推理与连续视频展示台</title>
+  <style>
+    :root {
+      --bg: #070d19;
+      --panel: #0f172a;
+      --panel-2: #162033;
+      --border: #24324a;
+      --text: #e2e8f0;
+      --muted: #94a3b8;
+      --cyan: #38bdf8;
+      --emerald: #34d399;
+      --amber: #fbbf24;
+      --rose: #fb7185;
+      --violet: #a78bfa;
+      --mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      background: radial-gradient(circle at top right, #101f3d 0%, var(--bg) 52%);
+      color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
+      font-size: 13px;
+      line-height: 1.5;
+    }
+    .topbar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 12px 20px;
+      background: rgba(15, 23, 42, 0.94);
+      border-bottom: 1px solid var(--border);
+      position: sticky;
+      top: 0;
+      z-index: 40;
+      backdrop-filter: blur(8px);
+    }
+    .brand { display: flex; align-items: center; gap: 12px; }
+    .brand-dot {
+      width: 11px; height: 11px; border-radius: 50%;
+      background: var(--emerald);
+      box-shadow: 0 0 12px var(--emerald);
+    }
+    .brand h1 { margin: 0; font-size: 15px; font-weight: 700; letter-spacing: 0.2px; }
+    .brand .sub { font-size: 11px; color: var(--muted); }
+
+    .nav-pills {
+      display: flex; gap: 6px; background: #081020; padding: 4px;
+      border-radius: 10px; border: 1px solid var(--border);
+    }
+    .nav-btn {
+      padding: 6px 14px; border-radius: 7px; border: none;
+      background: transparent; color: var(--muted); font-weight: 700; font-size: 12px;
+      cursor: pointer; transition: all 0.15s;
+    }
+    .nav-btn.active {
+      background: linear-gradient(135deg, #0284c7, #2563eb);
+      color: #fff;
+      box-shadow: 0 4px 12px rgba(37, 99, 235, 0.35);
+    }
+
+    .badges { display: flex; flex-wrap: wrap; gap: 7px; align-items: center; }
+    .pill {
+      padding: 4px 9px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: var(--panel-2);
+      font-family: var(--mono);
+      font-size: 11px;
+      color: var(--cyan);
+    }
+    .pill.ok { color: var(--emerald); border-color: rgba(52, 211, 153, 0.35); }
+    .pill.warn { color: var(--amber); border-color: rgba(251, 191, 36, 0.35); }
+    .pill.night { color: #c4b5fd; border-color: rgba(167, 139, 250, 0.45); background: rgba(76, 29, 149, 0.25); }
+
+    .layout {
+      display: grid;
+      grid-template-columns: 350px 1fr;
+      gap: 16px;
+      padding: 16px 20px 32px;
+      max-width: 1780px;
+      margin: 0 auto;
+    }
+    @media (max-width: 1160px) {
+      .layout { grid-template-columns: 1fr; }
+    }
+
+    .card {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 14px 16px;
+      box-shadow: 0 10px 24px rgba(0, 0, 0, 0.25);
+    }
+    .card-title {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin: 0 0 11px;
+      font-size: 13px;
+      font-weight: 700;
+      color: #f8fafc;
+    }
+    .stage-tag {
+      font-family: var(--mono);
+      font-size: 10px;
+      padding: 2px 7px;
+      border-radius: 6px;
+      background: rgba(56, 189, 248, 0.14);
+      color: var(--cyan);
+      border: 1px solid rgba(56, 189, 248, 0.3);
+      white-space: nowrap;
+    }
+
+    .sidebar { display: flex; flex-direction: column; gap: 14px; }
+    .tabs { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin-bottom: 10px; }
+    .tab-btn {
+      padding: 7px 10px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: var(--panel-2);
+      color: var(--muted);
+      cursor: pointer;
+      font-weight: 600;
+      font-size: 12px;
+    }
+    .tab-btn.active {
+      color: #fff;
+      background: rgba(56, 189, 248, 0.18);
+      border-color: var(--cyan);
+    }
+
+    label { display: block; font-size: 11px; color: var(--muted); margin: 8px 0 4px; }
+    select, input[type="number"], input[type="text"] {
+      width: 100%;
+      padding: 7px 10px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: #0b1222;
+      color: var(--text);
+      font-size: 12px;
+      font-family: var(--mono);
+    }
+    .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+    .preset-list {
+      display: flex; flex-direction: column; gap: 6px; margin-top: 6px;
+      max-height: 360px; overflow-y: auto; padding-right: 4px;
+    }
+    .preset-btn {
+      text-align: left;
+      padding: 8px 10px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: #0b1324;
+      color: var(--text);
+      cursor: pointer;
+      transition: border-color 0.15s, background 0.15s;
+    }
+    .preset-btn:hover, .preset-btn.active {
+      border-color: var(--cyan);
+      background: rgba(56, 189, 248, 0.12);
+    }
+    .preset-head { display: flex; justify-content: space-between; align-items: center; gap: 6px; }
+    .preset-btn .pt { font-weight: 600; font-size: 12px; }
+    .preset-btn .cat {
+      font-size: 10px; padding: 1px 6px; border-radius: 99px;
+      background: rgba(56, 189, 248, 0.15); color: var(--cyan); white-space: nowrap;
+    }
+    .preset-btn .cat.night { background: rgba(167, 139, 250, 0.22); color: #ddd6fe; }
+    .preset-btn .ps { font-size: 11px; color: var(--muted); font-family: var(--mono); margin-top: 2px; }
+
+    .btn-primary {
+      width: 100%;
+      margin-top: 12px;
+      padding: 10px 14px;
+      border-radius: 9px;
+      border: none;
+      background: linear-gradient(135deg, #0284c7, #2563eb);
+      color: #fff;
+      font-weight: 700;
+      font-size: 13px;
+      cursor: pointer;
+      box-shadow: 0 6px 18px rgba(37, 99, 235, 0.35);
+    }
+    .btn-primary:disabled { opacity: 0.55; cursor: wait; }
+    .btn-secondary {
+      width: 100%;
+      margin-top: 8px;
+      padding: 8px 12px;
+      border-radius: 9px;
+      border: 1px solid rgba(167, 139, 250, 0.45);
+      background: rgba(167, 139, 250, 0.12);
+      color: #ddd6fe;
+      font-weight: 600;
+      font-size: 12px;
+      cursor: pointer;
+    }
+    .btn-secondary:disabled { opacity: 0.55; cursor: wait; }
+    .btn-sm {
+      padding: 6px 11px; border-radius: 7px; border: 1px solid var(--border);
+      background: var(--panel-2); color: var(--text); font-weight: 600; font-size: 12px;
+      cursor: pointer;
+    }
+    .btn-sm:hover { border-color: var(--cyan); }
+    .btn-sm.primary { background: #0284c7; border-color: #38bdf8; color: #fff; }
+    .btn-sm.live { background: rgba(16, 185, 129, 0.16); border-color: var(--emerald); color: var(--emerald); }
+    .btn-sm.danger { background: rgba(244, 63, 94, 0.16); border-color: var(--rose); color: var(--rose); }
+
+    .main-col { display: flex; flex-direction: column; gap: 14px; }
+
+    /* Stage 1 Cameras */
+    .cam-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+    .cam-grid.mini { grid-template-columns: repeat(6, 1fr); gap: 6px; }
+    @media (max-width: 900px) {
+      .cam-grid { grid-template-columns: repeat(2, 1fr); }
+      .cam-grid.mini { grid-template-columns: repeat(3, 1fr); }
+    }
+    .cam-box {
+      position: relative;
+      border-radius: 8px;
+      overflow: hidden;
+      border: 1px solid var(--border);
+      background: #050912;
+      aspect-ratio: 16 / 9;
+    }
+    .cam-box img { width: 100%; height: 100%; object-fit: cover; display: block; }
+    .cam-box.blackout img { filter: brightness(0); }
+    .cam-label {
+      position: absolute;
+      left: 5px; top: 5px;
+      padding: 1px 5px;
+      border-radius: 4px;
+      background: rgba(7, 13, 25, 0.82);
+      font-family: var(--mono);
+      font-size: 9px;
+      color: var(--cyan);
+      border: 1px solid rgba(56, 189, 248, 0.35);
+    }
+    .tensor-bar {
+      display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px;
+      font-family: var(--mono); font-size: 11px; color: var(--muted);
+    }
+    .tensor-chip {
+      padding: 4px 8px; border-radius: 6px;
+      background: #0b1324; border: 1px solid var(--border);
+    }
+    .tensor-chip b { color: var(--text); }
+
+    details { margin-top: 8px; }
+    summary { cursor: pointer; color: var(--cyan); font-size: 12px; font-weight: 600; }
+    pre.codebox {
+      margin: 8px 0 0;
+      padding: 10px;
+      border-radius: 8px;
+      background: #060a14;
+      border: 1px solid var(--border);
+      color: #cbd5e1;
+      font-family: var(--mono);
+      font-size: 11px;
+      white-space: pre-wrap;
+      word-break: break-all;
+      max-height: 220px;
+      overflow-y: auto;
+    }
+
+    /* Stage 3 Dual Visual (BEV + CAM_FRONT Carpet) */
+    .stage3-visual-grid {
+      display: grid;
+      grid-template-columns: 0.92fr 1.38fr;
+      gap: 12px;
+      align-items: stretch;
+    }
+    @media (max-width: 1280px) {
+      .stage3-visual-grid { grid-template-columns: 1fr; }
+    }
+    .canvas-panel {
+      background: #060b16;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 10px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: space-between;
+    }
+    .canvas-subhead {
+      width: 100%;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 11px;
+      color: var(--muted);
+      margin-bottom: 6px;
+      font-family: var(--mono);
+    }
+    .canvas-subhead b { color: #f8fafc; font-family: inherit; }
+    canvas.viz-canvas {
+      width: 100%;
+      height: auto;
+      border-radius: 8px;
+      background: #040812;
+      display: block;
+    }
+    .bev-legend {
+      display: flex; flex-wrap: wrap; gap: 12px;
+      margin-top: 8px; font-size: 11px; color: var(--muted);
+      justify-content: center;
+    }
+    .leg-item { display: flex; align-items: center; gap: 5px; }
+    .leg-dot { width: 11px; height: 4px; border-radius: 2px; display: inline-block; }
+
+    .split-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+    @media (max-width: 1200px) { .split-2 { grid-template-columns: 1fr; } }
+
+    .kpi-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 10px; }
+    .kpi-grid.four { grid-template-columns: repeat(4, 1fr); }
+    .kpi {
+      background: #0b1324;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 8px 10px;
+    }
+    .kpi .k-lbl { font-size: 11px; color: var(--muted); }
+    .kpi .k-val { font-family: var(--mono); font-size: 15px; font-weight: 700; color: #fff; margin-top: 2px; }
+
+    .prob-row {
+      display: grid; grid-template-columns: 88px 1fr 56px;
+      align-items: center; gap: 8px; margin: 4px 0;
+      font-family: var(--mono); font-size: 11px;
+    }
+    .prob-bar-bg { height: 7px; border-radius: 99px; background: #1e293b; overflow: hidden; }
+    .prob-bar-fg { height: 100%; background: linear-gradient(90deg, var(--cyan), var(--emerald)); }
+
+    /* Stage 4 Cockpit */
+    .cockpit-grid { display: grid; grid-template-columns: 245px 1fr; gap: 14px; align-items: start; }
+    @media (max-width: 960px) { .cockpit-grid { grid-template-columns: 1fr; } }
+    .steer-box {
+      background: #091020;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 12px;
+      text-align: center;
+    }
+    .meter-row { margin-top: 8px; text-align: left; }
+    .meter-head { display: flex; justify-content: space-between; font-size: 11px; font-family: var(--mono); }
+    .meter-track { height: 8px; background: #1e293b; border-radius: 99px; overflow: hidden; margin-top: 3px; }
+    .meter-fill { height: 100%; transition: width 0.2s; }
+
+    table.mpc-tbl { width: 100%; border-collapse: collapse; font-family: var(--mono); font-size: 11px; }
+    table.mpc-tbl th, table.mpc-tbl td { padding: 6px 7px; border-bottom: 1px solid var(--border); text-align: right; }
+    table.mpc-tbl th { color: var(--muted); font-weight: 600; background: #0b1324; }
+    table.mpc-tbl td:first-child, table.mpc-tbl th:first-child { text-align: center; }
+
+    /* Video Mode */
+    .video-list {
+      display: flex; flex-direction: column; gap: 8px;
+      max-height: calc(100vh - 150px); overflow-y: auto; padding-right: 4px;
+    }
+    .vid-card {
+      display: grid; grid-template-columns: 92px 1fr; gap: 9px; align-items: center;
+      padding: 8px; border-radius: 9px; border: 1px solid var(--border);
+      background: #0b1324; cursor: pointer; text-align: left; color: var(--text);
+      transition: border-color 0.15s, background 0.15s;
+    }
+    .vid-card:hover, .vid-card.active {
+      border-color: var(--cyan);
+      background: rgba(56, 189, 248, 0.12);
+    }
+    .vid-card img {
+      width: 92px; height: 54px; object-fit: cover; border-radius: 6px;
+      border: 1px solid var(--border); background: #040812;
+    }
+    .vid-card .vt { font-weight: 700; font-size: 12px; line-height: 1.3; }
+    .vid-card .vm { font-size: 10px; color: var(--muted); font-family: var(--mono); margin-top: 3px; }
+
+    .video-stage-grid {
+      display: grid;
+      grid-template-columns: 1.45fr 0.9fr 215px;
+      gap: 12px;
+      align-items: stretch;
+    }
+    @media (max-width: 1360px) {
+      .video-stage-grid { grid-template-columns: 1fr 1fr; }
+    }
+    @media (max-width: 860px) {
+      .video-stage-grid { grid-template-columns: 1fr; }
+    }
+    .transport-bar {
+      display: flex; flex-wrap: wrap; align-items: center; gap: 8px;
+      margin-top: 10px; padding: 10px 12px;
+      border-radius: 9px; background: #081020; border: 1px solid var(--border);
+    }
+    .transport-bar input[type="range"] { flex: 1; min-width: 160px; accent-color: var(--cyan); }
+
+    .upload-grid { display: grid; grid-template-columns: 1fr; gap: 6px; margin-top: 6px; }
+    .upload-item {
+      display: flex; align-items: center; justify-content: space-between; gap: 6px;
+      background: #0b1324; border: 1px solid var(--border); border-radius: 7px; padding: 5px 8px;
+      font-size: 11px; font-family: var(--mono);
+    }
+    .upload-item input { width: 155px; font-size: 10px; color: var(--muted); }
+    .hidden { display: none !important; }
+    .status-line { margin-top: 8px; font-size: 11px; font-family: var(--mono); color: var(--cyan); min-height: 16px; }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <div class="brand-dot"></div>
+      <div>
+        <h1>FSDrive · VLA 端到端自动驾驶推理与连续视频展示台</h1>
+        <div class="sub">Qwen2-VL-2B + LoRA (73.86M) → (6,2) 规划轨迹 → CAM_FRONT 3D平铺投影 + Pure Pursuit / 2D MPC + CAN</div>
+      </div>
+    </div>
+
+    <div class="nav-pills">
+      <button class="nav-btn active" id="navSingle" onclick="switchView('single')">单帧实时推理与消融 (12 组工况)</button>
+      <button class="nav-btn" id="navVideo" onclick="switchView('video')">连续视频推理成果 (12 组视频)</button>
+    </div>
+
+    <div class="badges">
+      <span class="pill" id="gpuBadge">GPU 检测中...</span>
+      <span class="pill ok" id="adapterBadge">Adapter: loading</span>
+      <span class="pill" id="latencyBadge">耗时: -- ms</span>
+    </div>
+  </header>
+
+  <!-- ==================== VIEW 1: SINGLE-FRAME LIVE INFERENCE ==================== -->
+  <main class="layout" id="viewSingle">
+    <aside class="sidebar">
+      <section class="card">
+        <div class="card-title">
+          <span>典型案例组与输入控制</span>
+          <span class="stage-tag">12 PRESETS</span>
+        </div>
+
+        <div class="tabs">
+          <button class="tab-btn active" id="tabDataset" onclick="setMode('dataset')">nuScenes 现场</button>
+          <button class="tab-btn" id="tabUpload" onclick="setMode('upload')">上传 6 路图片</button>
+        </div>
+
+        <div id="datasetControls">
+          <label>精选典型驾驶工况 (覆盖新加坡/波士顿 · 白天/夜间 · 弯道/高速/起步)</label>
+          <div class="preset-list" id="presetList"></div>
+
+          <div class="grid-2" style="margin-top:8px;">
+            <div>
+              <label>任意样本下标 (0~4415)</label>
+              <input type="number" id="sampleIndex" value="35" min="0" max="4415" />
+            </div>
+            <div style="display:flex;align-items:flex-end;">
+              <button class="tab-btn" style="width:100%;" onclick="loadSample(Number(document.getElementById('sampleIndex').value), false)">加载现场</button>
+            </div>
+          </div>
+        </div>
+
+        <div id="uploadControls" class="hidden">
+          <label>上传 6 路环视相机图像 (JPG/PNG)</label>
+          <div class="upload-grid" id="uploadGrid"></div>
+        </div>
+
+        <label style="margin-top:12px;">自车动力学先验 (可直接微调做反事实实验)</label>
+        <div class="grid-2">
+          <div>
+            <label>车速 v0 (m/s)</label>
+            <input type="number" id="inSpeed" step="0.01" value="7.63" />
+          </div>
+          <div>
+            <label>偏航角速度 (rad/s)</label>
+            <input type="number" id="inYawRate" step="0.01" value="0.13" />
+          </div>
+          <div>
+            <label>全局 vx (m/s)</label>
+            <input type="number" id="inVx" step="0.01" value="4.38" />
+          </div>
+          <div>
+            <label>全局 vy (m/s)</label>
+            <input type="number" id="inVy" step="0.01" value="6.24" />
+          </div>
+        </div>
+        <label>导航指令 Mission Goal</label>
+        <select id="inGoal">
+          <option value="FORWARD">FORWARD (直行/沿路巡航)</option>
+          <option value="LEFT">LEFT (左转)</option>
+          <option value="RIGHT">RIGHT (右转)</option>
+        </select>
+      </section>
+
+      <section class="card">
+        <div class="card-title">
+          <span>模型适配器与受控消融</span>
+          <span class="stage-tag">MODEL</span>
+        </div>
+        <label>推理模型权重</label>
+        <select id="adapterSelect">
+          <option value="p4">adapter_p4_visual_grounded (视觉接地修复版 · 推荐)</option>
+          <option value="fulldata">adapter_fulldata (全量运动学基线版)</option>
+          <option value="base">Qwen2-VL-2B-Instruct (裸基座无 LoRA 对照)</option>
+        </select>
+
+        <label>受控消融干预 (Ablation)</label>
+        <select id="ablationSelect" onchange="onAblationChange()">
+          <option value="none">none · 原图 + 完整动力学 Hint</option>
+          <option value="swap">swap · 跨场景换图 (#172) 检验是否看图</option>
+          <option value="black">black · 六路全黑图像</option>
+          <option value="drop_hints">drop_hints · 去除车速与车辆状态 Hint</option>
+        </select>
+
+        <label style="display:flex;align-items:center;gap:6px;margin-top:10px;cursor:pointer;color:var(--text);">
+          <input type="checkbox" id="showGt" checked onchange="redrawSingleVisuals()" /> 离线对比模式：叠加人类真值 GT (绝不喂给模型)
+        </label>
+
+        <button class="btn-primary" id="runBtn" onclick="runInference()">执行端到端推理与控车</button>
+        <button class="btn-secondary" id="compareBtn" onclick="runGroundingCompare()">一键实测 P4 vs Fulldata 换图灵敏度</button>
+        <div class="status-line" id="statusLine">准备就绪。</div>
+      </section>
+    </aside>
+
+    <div class="main-col">
+      <!-- Stage 1 -->
+      <section class="card">
+        <div class="card-title">
+          <span>阶段一 · 6 路环视视觉输入与多模态张量打包 <span id="sampleTitleTag" style="color:var(--cyan);font-family:var(--mono);font-size:11px;"></span></span>
+          <span class="stage-tag">STAGE 1 · INPUT</span>
+        </div>
+        <div class="cam-grid" id="camGrid"></div>
+        <div class="tensor-bar" id="tensorBar">
+          <div class="tensor-chip">input_ids: <b>--</b></div>
+          <div class="tensor-chip">pixel_values: <b>--</b></div>
+          <div class="tensor-chip">&lt;|image_pad|&gt;: <b>--</b></div>
+          <div class="tensor-chip">max_pixels: <b>262144</b></div>
+        </div>
+        <details>
+          <summary>展开实际送入模型的 ChatML Prompt（验证推理端绝不含 label 真值）</summary>
+          <pre class="codebox" id="promptBox">等待推理...</pre>
+        </details>
+      </section>
+
+      <!-- Stage 3 Enhanced: BEV + CAM_FRONT 3D Road Carpet Side-by-Side -->
+      <section class="card">
+        <div class="card-title">
+          <span>阶段三 · BEV 轨迹规划与 Pure Pursuit / MPC 几何跟踪（含 CAM_FRONT 3D 路面轨迹平铺）</span>
+          <span class="stage-tag">STAGE 3 · BEV + CAM_FRONT</span>
+        </div>
+        <div class="stage3-visual-grid">
+          <div class="canvas-panel">
+            <div class="canvas-subhead">
+              <b>BEV 车体局部系俯视图 (Forward↑, Left←)</b>
+              <span id="bevMetaTag">--</span>
+            </div>
+            <canvas id="bevCanvas" class="viz-canvas" width="480" height="420"></canvas>
+          </div>
+
+          <div class="canvas-panel">
+            <div class="canvas-subhead">
+              <b>CAM_FRONT 前视路面轨迹平铺 (nuScenes 真实内外参 3D→2D 投影)</b>
+              <span id="camProjMetaTag">1600×900 标定投影</span>
+            </div>
+            <canvas id="camFrontCanvas" class="viz-canvas" width="960" height="540"></canvas>
+          </div>
+        </div>
+        <div class="bev-legend">
+          <span class="leg-item"><i class="leg-dot" style="background:rgba(56,189,248,0.55);height:8px;"></i> 1.8m 车身路面平铺光带</span>
+          <span class="leg-item"><i class="leg-dot" style="background:#38bdf8;"></i> VLA 预测路点 + 20Hz Spline</span>
+          <span class="leg-item"><i class="leg-dot" style="background:#34d399;"></i> 2D 自行车 MPC 跟踪曲线</span>
+          <span class="leg-item"><i class="leg-dot" style="background:#fbbf24;"></i> Pure Pursuit 前瞻目标点</span>
+          <span class="leg-item"><i class="leg-dot" style="background:#fb7185;"></i> 人类真值 GT (仅离线对比)</span>
+        </div>
+      </section>
+
+      <!-- Stage 2 Decode + Grounding Compare -->
+      <div class="split-2">
+        <section class="card">
+          <div class="card-title">
+            <span>阶段二 · VLA 首步 Prefill Logits 与自回归生成剖析</span>
+            <span class="stage-tag">STAGE 2 · VLA DECODE</span>
+          </div>
+          <div class="kpi-grid">
+            <div class="kpi"><div class="k-lbl">生成 Token / 推理耗时</div><div class="k-val" id="kpiGen">--</div></div>
+            <div class="kpi"><div class="k-lbl">ADE (离线参考)</div><div class="k-val" id="kpiAde">--</div></div>
+            <div class="kpi"><div class="k-lbl">FDE @3s (离线参考)</div><div class="k-val" id="kpiFde">--</div></div>
+          </div>
+          <label>Prefill 首步词表 Top-5 概率分布 (151,936 词表)</label>
+          <div id="top5Box"></div>
+        </section>
+
+        <section class="card">
+          <div class="card-title">
+            <span>阶段三 · 原始轨迹文本与双坐标系契约校验</span>
+            <span class="stage-tag">STAGE 3 · PARSE</span>
+          </div>
+          <label>模型原始文本输出 (69 步自回归接龙)</label>
+          <pre class="codebox" id="rawOutputBox" style="max-height:74px;">等待推理...</pre>
+          <label>解析后车体局部系 (forward, left) vs 官方评测轴 (-left, forward)</label>
+          <pre class="codebox" id="wpBox" style="max-height:115px;">等待推理...</pre>
+        </section>
+      </div>
+
+      <section class="card hidden" id="compareCard">
+        <div class="card-title">
+          <span>P4 视觉接地因果对照结果 (原图 none vs 跨场景换图 swap #172)</span>
+          <span class="stage-tag" style="color:var(--violet);border-color:rgba(167,139,250,0.4);">VISUAL GROUNDING</span>
+        </div>
+        <div id="compareBody"></div>
+      </section>
+
+      <!-- Stage 4 -->
+      <section class="card">
+        <div class="card-title">
+          <span>阶段四 · 工业底盘电控闭环 (CubicSpline → Pure Pursuit → 2D 自行车 MPC → CAN)</span>
+          <span class="stage-tag">STAGE 4 · CHASSIS CONTROL</span>
+        </div>
+        <div class="cockpit-grid">
+          <div class="steer-box">
+            <svg id="wheelSvg" width="136" height="136" viewBox="0 0 140 140" style="transition:transform 0.3s ease;">
+              <circle cx="70" cy="70" r="56" fill="none" stroke="#334155" stroke-width="11"/>
+              <circle cx="70" cy="70" r="56" fill="none" stroke="#38bdf8" stroke-width="2" stroke-dasharray="14 6"/>
+              <line x1="16" y1="70" x2="124" y2="70" stroke="#64748b" stroke-width="8" stroke-linecap="round"/>
+              <line x1="70" y1="70" x2="70" y2="122" stroke="#64748b" stroke-width="8" stroke-linecap="round"/>
+              <circle cx="70" cy="70" r="16" fill="#0f172a" stroke="#38bdf8" stroke-width="3"/>
+              <rect x="66" y="10" width="8" height="12" rx="2" fill="#fbbf24"/>
+            </svg>
+            <div style="font-family:var(--mono);font-size:17px;font-weight:700;margin-top:4px;" id="swAngleText">+0.00°</div>
+            <div style="font-size:11px;color:var(--muted);" id="fwAngleText">前轮转角 δ: --° | 前瞻 Ld: -- m</div>
+
+            <div class="meter-row">
+              <div class="meter-head"><span>油门踏板 Throttle</span><span id="thrVal">0.0%</span></div>
+              <div class="meter-track"><div class="meter-fill" id="thrBar" style="width:0%;background:var(--emerald);"></div></div>
+            </div>
+            <div class="meter-row">
+              <div class="meter-head"><span>刹车压力 Brake</span><span id="brkVal">0.0%</span></div>
+              <div class="meter-track"><div class="meter-fill" id="brkBar" style="width:0%;background:var(--rose);"></div></div>
+            </div>
+            <div class="meter-row">
+              <div class="meter-head"><span>横向加速度 |a_lat| / 0.4g</span><span id="latVal">0.00 / 3.92</span></div>
+              <div class="meter-track"><div class="meter-fill" id="latBar" style="width:0%;background:var(--amber);"></div></div>
+            </div>
+            <div style="margin-top:10px;" id="safetyBadge"><span class="pill">安全包络待检验</span></div>
+          </div>
+
+          <div>
+            <div style="overflow-x:auto;">
+              <table class="mpc-tbl">
+                <thead>
+                  <tr>
+                    <th>t (s)</th>
+                    <th>VLA参考 (fwd,left)</th>
+                    <th>MPC跟踪 (fwd,left)</th>
+                    <th>v (m/s)</th>
+                    <th>a (m/s²)</th>
+                    <th>前轮 δ (°)</th>
+                    <th>方向盘 (°)</th>
+                    <th>横向 a_lat</th>
+                  </tr>
+                </thead>
+                <tbody id="mpcBody"></tbody>
+              </table>
+            </div>
+            <label style="margin-top:10px;">模拟下发底盘 CAN 总线控制帧 (t = 0 即刻执行指令)</label>
+            <pre class="codebox" id="canBox" style="max-height:80px;color:#34d399;">等待控制解算...</pre>
+          </div>
+        </div>
+      </section>
+    </div>
+  </main>
+
+  <!-- ==================== VIEW 2: 12 CONTINUOUS VIDEO INFERENCE GROUPS ==================== -->
+  <main class="layout hidden" id="viewVideo">
+    <aside class="sidebar">
+      <section class="card">
+        <div class="card-title">
+          <span>12 组连续驾驶视频推理成果</span>
+          <span class="stage-tag">12 VIDEOS</span>
+        </div>
+        <div style="font-size:11px;color:var(--muted);margin-bottom:8px;">
+          每组含 33~35 帧连续 2Hz 驾驶序列 (~17s)，覆盖新加坡纬壹、波士顿港湾、女皇镇与荷兰村夜间低照度工况。
+        </div>
+        <div class="video-list" id="videoList"></div>
+      </section>
+    </aside>
+
+    <div class="main-col">
+      <section class="card">
+        <div class="card-title">
+          <span id="vidHeaderTitle">选择左侧连续驾驶序列开始播放</span>
+          <div style="display:flex;gap:6px;align-items:center;">
+            <span class="pill ok" id="vidModeBadge">全量推理回放模式</span>
+            <span class="stage-tag" id="vidCityTag">--</span>
+          </div>
+        </div>
+
+        <div class="kpi-grid four" style="margin-bottom:10px;">
+          <div class="kpi"><div class="k-lbl">当前帧 / 序列时长</div><div class="k-val" id="vidKpiFrame">-- / --</div></div>
+          <div class="kpi"><div class="k-lbl">当前车速 / 整段均值 ADE</div><div class="k-val" id="vidKpiAde">--</div></div>
+          <div class="kpi"><div class="k-lbl">当前帧 ADE / FDE</div><div class="k-val" id="vidKpiCurErr">--</div></div>
+          <div class="kpi"><div class="k-lbl">整段 0.4g 安全通过率</div><div class="k-val" id="vidKpiSafe">--</div></div>
+        </div>
+
+        <!-- Dual Synchronized Video Stage + Mini Steering Cockpit -->
+        <div class="video-stage-grid">
+          <div class="canvas-panel">
+            <div class="canvas-subhead">
+              <b>CAM_FRONT 连续视频 · 3D 路面轨迹平铺</b>
+              <span id="vidCamHud">--</span>
+            </div>
+            <canvas id="vidCamCanvas" class="viz-canvas" width="960" height="540"></canvas>
+          </div>
+
+          <div class="canvas-panel">
+            <div class="canvas-subhead">
+              <b>同步 BEV 规划与 MPC 跟踪</b>
+              <span id="vidBevHud">--</span>
+            </div>
+            <canvas id="vidBevCanvas" class="viz-canvas" width="460" height="420"></canvas>
+          </div>
+
+          <div class="steer-box" style="display:flex;flex-direction:column;justify-content:space-between;">
+            <div>
+              <div style="font-size:11px;color:var(--muted);margin-bottom:4px;">实时底盘电控同步</div>
+              <svg id="vidWheelSvg" width="118" height="118" viewBox="0 0 140 140" style="transition:transform 0.15s ease;">
+                <circle cx="70" cy="70" r="56" fill="none" stroke="#334155" stroke-width="11"/>
+                <circle cx="70" cy="70" r="56" fill="none" stroke="#38bdf8" stroke-width="2" stroke-dasharray="14 6"/>
+                <line x1="16" y1="70" x2="124" y2="70" stroke="#64748b" stroke-width="8" stroke-linecap="round"/>
+                <line x1="70" y1="70" x2="70" y2="122" stroke="#64748b" stroke-width="8" stroke-linecap="round"/>
+                <circle cx="70" cy="70" r="16" fill="#0f172a" stroke="#38bdf8" stroke-width="3"/>
+                <rect x="66" y="10" width="8" height="12" rx="2" fill="#fbbf24"/>
+              </svg>
+              <div style="font-family:var(--mono);font-size:16px;font-weight:700;" id="vidSwText">+0.0°</div>
+              <div style="font-size:10px;color:var(--muted);font-family:var(--mono);" id="vidSpeedText">v=0.0 m/s</div>
+            </div>
+            <div>
+              <div class="meter-row">
+                <div class="meter-head"><span>油门</span><span id="vidThrVal">0%</span></div>
+                <div class="meter-track"><div class="meter-fill" id="vidThrBar" style="width:0%;background:var(--emerald);"></div></div>
+              </div>
+              <div class="meter-row">
+                <div class="meter-head"><span>刹车</span><span id="vidBrkVal">0%</span></div>
+                <div class="meter-track"><div class="meter-fill" id="vidBrkBar" style="width:0%;background:var(--rose);"></div></div>
+              </div>
+              <div class="meter-row">
+                <div class="meter-head"><span>横向 a_lat</span><span id="vidLatVal">0.00</span></div>
+                <div class="meter-track"><div class="meter-fill" id="vidLatBar" style="width:0%;background:var(--amber);"></div></div>
+              </div>
+              <div style="margin-top:8px;" id="vidSafePill"><span class="pill ok">SAFE PASS</span></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Transport Controls -->
+        <div class="transport-bar">
+          <button class="btn-sm primary" id="vidPlayBtn" onclick="toggleVideoPlay()">▶ 播放</button>
+          <button class="btn-sm" onclick="stepVideoFrame(-1)">◀ 上帧</button>
+          <button class="btn-sm" onclick="stepVideoFrame(1)">下帧 ▶</button>
+          <input type="range" id="vidSlider" min="0" max="33" value="0" oninput="seekVideoFrame(Number(this.value))" />
+          <select id="vidSpeedSel" style="width:auto;" onchange="restartVideoTimerIfPlaying()">
+            <option value="500">1× (2Hz 原速)</option>
+            <option value="250" selected>2× (4Hz 流畅)</option>
+            <option value="150">3× (6.7Hz 快放)</option>
+          </select>
+          <select id="vidAdapterSel" style="width:auto;" onchange="reloadCurrentVideo()">
+            <option value="p4">P4 Visual Grounded</option>
+            <option value="fulldata">Fulldata Baseline</option>
+          </select>
+          <label style="display:flex;align-items:center;gap:4px;margin:0;cursor:pointer;color:var(--text);">
+            <input type="checkbox" id="vidShowGt" checked onchange="renderVideoFrame(vidFrameIdx)" /> GT
+          </label>
+          <button class="btn-sm live" id="vidLiveBtn" onclick="toggleLiveGpuStream()">⚡ 实时 GPU 逐帧重算</button>
+          <button class="btn-sm" onclick="jumpCurrentVideoFrameToSingle()">↗ 打开该帧深度拆解</button>
+        </div>
+        <div class="status-line" id="vidStatusLine">请选择或播放连续视频序列。</div>
+
+        <!-- 6-Camera Synchronized Strip -->
+        <div style="margin-top:10px;">
+          <div class="canvas-subhead">
+            <b>当前帧 6 路环视同步视角</b>
+            <span id="vidFrameIdTag">--</span>
+          </div>
+          <div class="cam-grid mini" id="vidMiniCams"></div>
+        </div>
+      </section>
+
+      <!-- Sequence Telemetry Chart -->
+      <section class="card">
+        <div class="card-title">
+          <span>整段视频时序遥测曲线（点击曲线任意时刻可直接跳转帧）</span>
+          <span class="stage-tag">SEQUENCE TELEMETRY</span>
+        </div>
+        <canvas id="vidChartCanvas" class="viz-canvas" width="1200" height="190" style="cursor:pointer;"></canvas>
+        <div class="bev-legend">
+          <span class="leg-item"><i class="leg-dot" style="background:#38bdf8;"></i> 车速 v (m/s)</span>
+          <span class="leg-item"><i class="leg-dot" style="background:#34d399;"></i> 方向盘转角 δ_sw (deg)</span>
+          <span class="leg-item"><i class="leg-dot" style="background:#fb7185;"></i> 逐帧预测误差 ADE (m)</span>
+        </div>
+      </section>
+    </div>
+  </main>
+
+  <script>
+    const CAM_ORDER = ["CAM_FRONT_LEFT", "CAM_FRONT", "CAM_FRONT_RIGHT", "CAM_BACK_LEFT", "CAM_BACK", "CAM_BACK_RIGHT"];
+    const API_CAM_ORDER = ["CAM_FRONT", "CAM_FRONT_LEFT", "CAM_FRONT_RIGHT", "CAM_BACK", "CAM_BACK_LEFT", "CAM_BACK_RIGHT"];
+
+    let activeView = "single";
+    let currentMode = "dataset";
+    let currentSample = null;
+    let lastResult = null;
+    let uploadedFiles = {};
+    let uploadedFrontUrl = null;
+
+    // Video player state
+    let videoCatalog = [];
+    let currentVideoData = null;
+    let vidFrameIdx = 0;
+    let vidPlaying = false;
+    let vidTimer = null;
+    let vidLiveRunning = false;
+    let vidLiveAbort = false;
+    const imgCache = new Map();
+
+    function getCachedImage(url, onLoadCb) {
+      if (!url) return null;
+      let im = imgCache.get(url);
+      if (im && im.complete && im.naturalWidth > 0) return im;
+      if (!im) {
+        im = new Image();
+        im.crossOrigin = "anonymous";
+        im.onload = () => { if (onLoadCb) onLoadCb(); };
+        im.src = url;
+        imgCache.set(url, im);
+      } else if (onLoadCb) {
+        im.addEventListener("load", onLoadCb, { once: true });
+      }
+      return im.complete && im.naturalWidth > 0 ? im : null;
+    }
+
+    function switchView(view) {
+      activeView = view;
+      document.getElementById("navSingle").classList.toggle("active", view === "single");
+      document.getElementById("navVideo").classList.toggle("active", view === "video");
+      document.getElementById("viewSingle").classList.toggle("hidden", view !== "single");
+      document.getElementById("viewVideo").classList.toggle("hidden", view !== "video");
+      if (view === "video" && !currentVideoData && videoCatalog.length > 0) {
+        selectVideo(videoCatalog[0].id, true);
+      } else if (view !== "video") {
+        pauseVideo();
+      }
+    }
+
+    function setStatus(msg, isErr = false) {
+      const el = document.getElementById("statusLine");
+      el.textContent = msg;
+      el.style.color = isErr ? "var(--rose)" : "var(--cyan)";
+    }
+
+    function setVidStatus(msg, isErr = false) {
+      const el = document.getElementById("vidStatusLine");
+      el.textContent = msg;
+      el.style.color = isErr ? "var(--rose)" : "var(--cyan)";
+    }
+
+    function setMode(mode) {
+      currentMode = mode;
+      document.getElementById("tabDataset").classList.toggle("active", mode === "dataset");
+      document.getElementById("tabUpload").classList.toggle("active", mode === "upload");
+      document.getElementById("datasetControls").classList.toggle("hidden", mode !== "dataset");
+      document.getElementById("uploadControls").classList.toggle("hidden", mode !== "upload");
+    }
+
+    function buildUploadInputs() {
+      const grid = document.getElementById("uploadGrid");
+      grid.innerHTML = API_CAM_ORDER.map((cam) => `
+        <div class="upload-item">
+          <span>${cam}</span>
+          <input type="file" accept="image/*" onchange="onFilePick('${cam}', this)" />
+        </div>
+      `).join("");
+    }
+
+    function onFilePick(cam, input) {
+      if (input.files && input.files[0]) {
+        uploadedFiles[cam] = input.files[0];
+        if (cam === "CAM_FRONT") {
+          uploadedFrontUrl = URL.createObjectURL(input.files[0]);
+        }
+        renderUploadedPreview();
+      }
+    }
+
+    function renderUploadedPreview() {
+      const grid = document.getElementById("camGrid");
+      const isBlack = document.getElementById("ablationSelect").value === "black";
+      grid.innerHTML = CAM_ORDER.map((cam) => {
+        const f = uploadedFiles[cam];
+        const url = f ? URL.createObjectURL(f) : "";
+        return `<div class="cam-box ${isBlack ? "blackout" : ""}">
+          <span class="cam-label">${cam}</span>
+          ${url ? `<img src="${url}" alt="${cam}" />` : `<div style="display:flex;height:100%;align-items:center;justify-content:center;color:var(--muted);font-size:11px;">待上传 ${cam}</div>`}
+        </div>`;
+      }).join("");
+    }
+
+    function onAblationChange() {
+      if (currentMode === "dataset" && currentSample) {
+        renderDatasetCameras(currentSample);
+      } else if (currentMode === "upload") {
+        renderUploadedPreview();
+      }
+    }
+
+    function renderDatasetCameras(sample) {
+      const ab = document.getElementById("ablationSelect").value;
+      const isBlack = ab === "black";
+      const isSwap = ab === "swap";
+      const grid = document.getElementById("camGrid");
+      const nameToIdx = {};
+      sample.camera_names.forEach((n, i) => { nameToIdx[n] = i; });
+      grid.innerHTML = CAM_ORDER.map((cam) => {
+        const ci = nameToIdx[cam];
+        const srcIdx = isSwap ? 172 : sample.index;
+        const url = `/api/image/${srcIdx}/${ci}`;
+        const tag = isSwap ? `${cam} [SWAP #172]` : (isBlack ? `${cam} [BLACK]` : cam);
+        return `<div class="cam-box ${isBlack ? "blackout" : ""}">
+          <span class="cam-label">${tag}</span>
+          <img src="${url}" alt="${cam}" loading="lazy" />
+        </div>`;
+      }).join("");
+    }
+
+    async function initApp() {
+      buildUploadInputs();
+      const [hResp, sResp, vResp] = await Promise.all([
+        fetch("/api/health"),
+        fetch("/api/samples"),
+        fetch("/api/videos"),
+      ]);
+      const health = await hResp.json();
+      const samples = await sResp.json();
+      const vids = await vResp.json();
+
+      const gpu = health.gpu || {};
+      document.getElementById("gpuBadge").textContent = gpu.cuda_available
+        ? `${gpu.device_name} · ${Math.round(gpu.vram_allocated_mb)}/${Math.round(gpu.vram_total_mb)} MB`
+        : "CPU Mode";
+      document.getElementById("adapterBadge").textContent = `Adapter: ${health.active_adapter || "lazy"}`;
+
+      // Render 12 single-frame presets
+      const plist = document.getElementById("presetList");
+      plist.innerHTML = samples.presets.map((p) => {
+        const isNight = (p.category || "").includes("夜");
+        return `<button class="preset-btn" data-idx="${p.index}" onclick="loadSample(${p.index}, true)">
+          <div class="preset-head">
+            <span class="pt">${p.title}</span>
+            <span class="cat ${isNight ? "night" : ""}">${p.category || "典型工况"}</span>
+          </div>
+          <div class="ps">${p.tag}</div>
+        </button>`;
+      }).join("");
+
+      // Render 12 continuous video cards
+      videoCatalog = vids.videos || [];
+      document.getElementById("navVideo").textContent = `连续视频推理成果 (${videoCatalog.length} 组视频)`;
+      document.getElementById("videoList").innerHTML = videoCatalog.map((v) => `
+        <button class="vid-card" data-vid="${v.id}" onclick="selectVideo('${v.id}', true)">
+          <img src="${v.thumb_url}" alt="${v.title}" loading="lazy" />
+          <div>
+            <div class="vt">${v.title}</div>
+            <div class="vm">${v.lighting === "night" ? "🌙 夜间 · " : ""}${v.city} · ${v.n_frames}帧 (${v.duration_s}s)</div>
+            <div class="vm" style="color:var(--cyan);">v=${v.speed_min_mps}~${v.speed_max_mps}m/s · P4 ADE ${v.mean_ade.p4 ?? "--"}m</div>
+          </div>
+        </button>
+      `).join("");
+
+      await loadSample(35, true);
+    }
+
+    async function loadSample(idx, autoRun = false) {
+      setStatus(`正在读取样本 #${idx} 现场数据...`);
+      const resp = await fetch(`/api/sample/${idx}`);
+      const data = await resp.json();
+      if (!resp.ok) {
+        setStatus(data.error || "读取样本失败", true);
+        return;
+      }
+      currentSample = data;
+      document.getElementById("sampleIndex").value = idx;
+      document.querySelectorAll(".preset-btn").forEach((b) => {
+        b.classList.toggle("active", Number(b.dataset.idx) === idx);
+      });
+      document.getElementById("sampleTitleTag").textContent = `样本 #${idx} · ${data.map_location} (${data.id.slice(0, 10)}...)`;
+
+      const k = data.kinematics;
+      document.getElementById("inSpeed").value = k.speed_mps;
+      document.getElementById("inVx").value = k.vx_mps;
+      document.getElementById("inVy").value = k.vy_mps;
+      document.getElementById("inYawRate").value = k.yaw_rate_rad_s;
+      document.getElementById("inGoal").value = k.mission_goal;
+      renderDatasetCameras(data);
+      setStatus(`已加载样本 #${idx} (v0=${k.speed_mps} m/s)。点击“执行端到端推理与控车”即可实算。`);
+      if (autoRun) await runInference();
+    }
+
+    async function runInference() {
+      const btn = document.getElementById("runBtn");
+      btn.disabled = true;
+      setStatus("正在 RTX 3090 上执行 Qwen2-VL-2B + LoRA 推理、3D 路面投影与 MPC 解算...");
+      try {
+        const adapter = document.getElementById("adapterSelect").value;
+        const ablation = document.getElementById("ablationSelect").value;
+        const speed = Number(document.getElementById("inSpeed").value);
+        const vx = Number(document.getElementById("inVx").value);
+        const vy = Number(document.getElementById("inVy").value);
+        const yawRate = Number(document.getElementById("inYawRate").value);
+        const goal = document.getElementById("inGoal").value;
+
+        let resp;
+        if (currentMode === "upload") {
+          const missing = API_CAM_ORDER.filter((c) => !uploadedFiles[c]);
+          if (missing.length > 0) {
+            setStatus(`请先上传全部 6 路相机图片，当前缺少: ${missing.join(", ")}`, true);
+            return;
+          }
+          const fd = new FormData();
+          API_CAM_ORDER.forEach((c) => fd.append(c, uploadedFiles[c]));
+          fd.append("adapter", adapter);
+          fd.append("ablation", ablation);
+          fd.append("speed_mps", speed);
+          fd.append("vx_mps", vx);
+          fd.append("vy_mps", vy);
+          fd.append("yaw_rate_rad_s", yawRate);
+          fd.append("mission_goal", goal);
+          resp = await fetch("/api/infer", { method: "POST", body: fd });
+        } else {
+          const idx = Number(document.getElementById("sampleIndex").value);
+          resp = await fetch("/api/infer", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              index: idx,
+              adapter,
+              ablation,
+              speed_mps: speed,
+              vx_mps: vx,
+              vy_mps: vy,
+              yaw_rate_rad_s: yawRate,
+              mission_goal: goal,
+              include_gt: true,
+            }),
+          });
+        }
+        const res = await resp.json();
+        if (!resp.ok) {
+          setStatus(res.error || "推理失败", true);
+          return;
+        }
+        lastResult = res;
+        renderResult(res);
+        setStatus(`推理与控车闭环完成！总耗时 ${res.meta.total_ms} ms`);
+      } catch (e) {
+        setStatus("请求异常: " + e.message, true);
+      } finally {
+        btn.disabled = false;
+      }
+    }
+
+    function redrawSingleVisuals() {
+      if (lastResult) renderResult(lastResult);
+    }
+
+    function getSingleFrontImgUrl(res) {
+      if (currentMode === "upload") return uploadedFrontUrl;
+      const ab = res.meta.ablation;
+      if (ab === "black") return null;
+      const idx = ab === "swap" ? 172 : (res.sample?.index ?? Number(document.getElementById("sampleIndex").value));
+      return `/api/image/${idx}/0`;
+    }
+
+    function renderResult(res) {
+      const gpu = res.gpu || {};
+      if (gpu.cuda_available) {
+        document.getElementById("gpuBadge").textContent = `${gpu.device_name} · ${Math.round(gpu.vram_allocated_mb)}/${Math.round(gpu.vram_total_mb)} MB`;
+      }
+      document.getElementById("adapterBadge").textContent = `Adapter: ${res.meta.adapter_key} (${res.meta.ablation})`;
+      document.getElementById("latencyBadge").textContent = `推理 ${res.meta.inference_ms}ms · 控制 ${res.meta.control_ms}ms`;
+
+      const s1 = res.stage1_input;
+      document.getElementById("tensorBar").innerHTML = `
+        <div class="tensor-chip">input_ids: <b>(${s1.input_ids_shape.join(", ")})</b></div>
+        <div class="tensor-chip">pixel_values: <b>(${s1.pixel_values_shape.join(", ")})</b></div>
+        <div class="tensor-chip">&lt;|image_pad|&gt;: <b>${s1.n_image_tokens}</b></div>
+        <div class="tensor-chip">max_pixels: <b>${res.meta.max_pixels}</b></div>
+      `;
+      document.getElementById("promptBox").textContent = s1.prompt_text;
+
+      const s2 = res.stage2_inference;
+      const s3 = res.stage3_trajectory;
+      const s4 = res.stage4_control;
+      const showGt = document.getElementById("showGt").checked;
+
+      document.getElementById("kpiGen").textContent = `${s2.generated_tokens} tok / ${res.meta.inference_ms}ms`;
+      if (s3.offline_eval && showGt) {
+        document.getElementById("kpiAde").textContent = `${s3.offline_eval.ade_m.toFixed(3)} m`;
+        document.getElementById("kpiFde").textContent = `${s3.offline_eval.fde_m.toFixed(3)} m`;
+      } else {
+        document.getElementById("kpiAde").textContent = "在线无GT";
+        document.getElementById("kpiFde").textContent = "在线无GT";
+      }
+
+      document.getElementById("top5Box").innerHTML = s2.prefill_top5.map((t) => {
+        const pct = (t.prob * 100).toFixed(2);
+        return `<div class="prob-row">
+          <span>${JSON.stringify(t.token)}</span>
+          <div class="prob-bar-bg"><div class="prob-bar-fg" style="width:${Math.max(2, t.prob * 100)}%"></div></div>
+          <span style="text-align:right">${pct}%</span>
+        </div>`;
+      }).join("");
+
+      document.getElementById("rawOutputBox").textContent = s2.raw_text || "(empty)";
+      document.getElementById("wpBox").textContent =
+        `车体局部系 (forward, left):\n${JSON.stringify(s3.waypoints_fl)}\n` +
+        `官方评测轴 (-left, forward):\n${JSON.stringify(s3.waypoints_official)}`;
+
+      // Stage 3 Canvases (BEV + CAM_FRONT 3D carpet)
+      document.getElementById("bevMetaTag").textContent = `MPC误差 ${s4.mpc.mean_track_err_m}m · Ld=${s4.pure_pursuit.lookahead_dist_m}m`;
+      document.getElementById("camProjMetaTag").textContent = s4.cam_front_proj?.calibrated ? "真实标定 K/R/t 投影" : "标准 nuScenes 标定投影";
+
+      drawBevCanvas(
+        document.getElementById("bevCanvas"),
+        s3.waypoints_fl,
+        s4,
+        showGt && s3.offline_eval ? s3.offline_eval.gt_waypoints_fl : null
+      );
+
+      const frontUrl = getSingleFrontImgUrl(res);
+      const hudInfo = {
+        line1: `v0=${s1.kinematics.speed_kmh.toFixed(1)} km/h · δ_sw=${s4.can_packet.steer_wheel_angle_deg >= 0 ? "+" : ""}${s4.can_packet.steer_wheel_angle_deg.toFixed(1)}°`,
+        line2: (showGt && s3.offline_eval) ? `ADE=${s3.offline_eval.ade_m.toFixed(3)}m · FDE=${s3.offline_eval.fde_m.toFixed(3)}m` : `Adapter=${res.meta.adapter_key} (${res.meta.ablation})`,
+        safe: s4.can_packet.safety_envelope_pass,
+        blackout: res.meta.ablation === "black",
+      };
+      drawCamFrontOverlay(document.getElementById("camFrontCanvas"), frontUrl, s4.cam_front_proj, showGt, hudInfo);
+
+      // Stage 4 Cockpit
+      const pp = s4.pure_pursuit;
+      const can = s4.can_packet;
+      const sw = can.steer_wheel_angle_deg;
+      document.getElementById("wheelSvg").style.transform = `rotate(${-sw}deg)`;
+      document.getElementById("swAngleText").textContent = `${sw >= 0 ? "+" : ""}${sw.toFixed(2)}° ${sw > 1 ? "(左转)" : (sw < -1 ? "(右转)" : "(直行)")}`;
+      document.getElementById("fwAngleText").textContent = `PurePursuit δ=${pp.delta_deg >= 0 ? "+" : ""}${pp.delta_deg}° | 前瞻 Ld=${pp.lookahead_dist_m}m`;
+
+      document.getElementById("thrVal").textContent = `${can.throttle_pedal_pct}%`;
+      document.getElementById("thrBar").style.width = `${can.throttle_pedal_pct}%`;
+      document.getElementById("brkVal").textContent = `${can.brake_pressure_pct}%`;
+      document.getElementById("brkBar").style.width = `${can.brake_pressure_pct}%`;
+
+      const maxLat = Math.max(...s4.mpc.steps.map((r) => Math.abs(r.a_lat_mps2)));
+      document.getElementById("latVal").textContent = `${maxLat.toFixed(2)} / 3.92 m/s²`;
+      document.getElementById("latBar").style.width = `${Math.min(100, (maxLat / 3.92) * 100)}%`;
+
+      document.getElementById("safetyBadge").innerHTML = can.safety_envelope_pass
+        ? `<span class="pill ok">✓ 0.4g 摩擦圆 &amp; ±35° 转角安全通过</span>`
+        : `<span class="pill warn">⚠ 超出安全包络红线</span>`;
+
+      document.getElementById("mpcBody").innerHTML = s4.mpc.steps.map((r, i) => {
+        const ref = s3.waypoints_fl[i];
+        return `<tr>
+          <td>${r.t.toFixed(1)}</td>
+          <td>(${ref[0].toFixed(2)}, ${ref[1].toFixed(2)})</td>
+          <td>(${r.x_fwd.toFixed(2)}, ${r.y_left.toFixed(2)})</td>
+          <td>${r.v_mps.toFixed(2)}</td>
+          <td>${r.accel_mps2 >= 0 ? "+" : ""}${r.accel_mps2.toFixed(2)}</td>
+          <td>${r.delta_deg >= 0 ? "+" : ""}${r.delta_deg.toFixed(2)}°</td>
+          <td>${r.steer_wheel_deg >= 0 ? "+" : ""}${r.steer_wheel_deg.toFixed(1)}°</td>
+          <td>${r.a_lat_mps2 >= 0 ? "+" : ""}${r.a_lat_mps2.toFixed(2)}</td>
+        </tr>`;
+      }).join("");
+      document.getElementById("canBox").textContent = JSON.stringify(can, null, 2);
+    }
+
+    // ==================== SHARED CANVAS RENDERERS (BEV + CAM_FRONT 3D CARPET) ====================
+    function drawBevCanvas(canvas, pred, s4, gt) {
+      const ctx = canvas.getContext("2d");
+      const W = canvas.width, H = canvas.height;
+      ctx.clearRect(0, 0, W, H);
+      ctx.fillStyle = "#040812";
+      ctx.fillRect(0, 0, W, H);
+
+      const mpcPts = s4.mpc.steps.map((r) => [r.x_fwd, r.y_left]);
+      const allX = [0, ...pred.map((p) => p[0]), ...mpcPts.map((p) => p[0])];
+      const allY = [0, ...pred.map((p) => p[1]), ...mpcPts.map((p) => p[1])];
+      if (gt) gt.forEach((p) => { allX.push(p[0]); allY.push(p[1]); });
+
+      const maxFwd = Math.max(14, Math.max(...allX) * 1.15);
+      const minFwd = Math.min(-2, Math.min(...allX) - 1.5);
+      const maxLatAbs = Math.max(6.5, Math.max(...allY.map((y) => Math.abs(y))) * 1.35);
+
+      const pad = 34;
+      const scale = Math.min((W - 2 * pad) / (2 * maxLatAbs), (H - 2 * pad) / (maxFwd - minFwd));
+      const cx = W / 2;
+      const originY = H - pad + minFwd * scale;
+      const toPx = (fwd, left) => [cx - left * scale, originY - fwd * scale];
+
+      ctx.strokeStyle = "#17233b";
+      ctx.lineWidth = 1;
+      ctx.font = "11px monospace";
+      ctx.fillStyle = "#64748b";
+      for (let f = 0; f <= Math.ceil(maxFwd); f += 5) {
+        const [, py] = toPx(f, 0);
+        ctx.beginPath(); ctx.moveTo(pad, py); ctx.lineTo(W - pad, py); ctx.stroke();
+        ctx.fillText(`${f}m`, 6, py + 4);
+      }
+      for (let l = -Math.floor(maxLatAbs); l <= Math.floor(maxLatAbs); l += 3) {
+        const [px] = toPx(0, l);
+        ctx.beginPath(); ctx.moveTo(px, pad); ctx.lineTo(px, H - pad); ctx.stroke();
+      }
+
+      ctx.fillStyle = "#94a3b8";
+      ctx.fillText("↑ Forward (m)", cx - 42, 18);
+      ctx.fillText("← Left", 12, H - 10);
+      ctx.fillText("Right →", W - 62, H - 10);
+
+      const [ox, oy] = toPx(0, 0);
+      ctx.strokeStyle = "rgba(251, 191, 36, 0.28)";
+      ctx.setLineDash([4, 4]);
+      ctx.beginPath();
+      ctx.arc(ox, oy, s4.pure_pursuit.lookahead_dist_m * scale, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.setLineDash([]);
+
+      const carW = 1.85 * scale, carL = 4.2 * scale;
+      ctx.fillStyle = "rgba(56, 189, 248, 0.22)";
+      ctx.strokeStyle = "#38bdf8";
+      ctx.lineWidth = 1.5;
+      ctx.fillRect(ox - carW / 2, oy - carL * 0.25, carW, carL);
+      ctx.strokeRect(ox - carW / 2, oy - carL * 0.25, carW, carL);
+
+      if (gt) {
+        ctx.strokeStyle = "#fb7185";
+        ctx.lineWidth = 2;
+        ctx.setLineDash([6, 4]);
+        ctx.beginPath();
+        ctx.moveTo(ox, oy);
+        gt.forEach(([f, l]) => { const [px, py] = toPx(f, l); ctx.lineTo(px, py); });
+        ctx.stroke();
+        ctx.setLineDash([]);
+        gt.forEach(([f, l]) => {
+          const [px, py] = toPx(f, l);
+          ctx.fillStyle = "#fb7185";
+          ctx.beginPath(); ctx.arc(px, py, 3.2, 0, Math.PI * 2); ctx.fill();
+        });
+      }
+
+      const ds = s4.dense_spline;
+      ctx.strokeStyle = "#38bdf8";
+      ctx.lineWidth = 2.6;
+      ctx.beginPath();
+      ds.x_fwd.forEach((f, i) => {
+        const [px, py] = toPx(f, ds.y_left[i]);
+        if (i === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+      });
+      ctx.stroke();
+
+      ctx.strokeStyle = "#34d399";
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(ox, oy);
+      mpcPts.forEach(([f, l]) => { const [px, py] = toPx(f, l); ctx.lineTo(px, py); });
+      ctx.stroke();
+
+      pred.forEach(([f, l], idx) => {
+        const [px, py] = toPx(f, l);
+        ctx.fillStyle = "#38bdf8";
+        ctx.beginPath(); ctx.arc(px, py, 4.3, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = "#e2e8f0";
+        ctx.fillText(`${(idx + 1) * 0.5}s`, px + 6, py - 3);
+      });
+
+      const [tx, ty] = toPx(s4.pure_pursuit.target_xy[0], s4.pure_pursuit.target_xy[1]);
+      ctx.fillStyle = "#fbbf24";
+      ctx.beginPath(); ctx.arc(tx, ty, 5.5, 0, Math.PI * 2); ctx.fill();
+    }
+
+    function drawCamFrontOverlay(canvas, imgUrl, proj, showGt, hudInfo) {
+      const ctx = canvas.getContext("2d");
+      const W = canvas.width, H = canvas.height;
+      const drawAll = (imgEl) => {
+        ctx.save();
+        ctx.clearRect(0, 0, W, H);
+        ctx.fillStyle = "#030711";
+        ctx.fillRect(0, 0, W, H);
+
+        if (imgEl && !hudInfo?.blackout) {
+          ctx.drawImage(imgEl, 0, 0, W, H);
+        } else {
+          ctx.fillStyle = "#0a1020";
+          ctx.fillRect(0, 0, W, H);
+          ctx.fillStyle = "#64748b";
+          ctx.font = "14px monospace";
+          ctx.fillText(hudInfo?.blackout ? "[BLACKOUT 图像干预模式]" : "正在加载 CAM_FRONT 图像...", W / 2 - 110, H / 2);
+        }
+
+        if (proj) {
+          const nw = proj.native_size?.[0] || 1600;
+          const nh = proj.native_size?.[1] || 900;
+          const sx = W / nw, sy = H / nh;
+
+          // Clip strictly to image viewport so out-of-frame near points (v > 900) render smoothly up from hood
+          ctx.beginPath();
+          ctx.rect(0, 0, W, H);
+          ctx.clip();
+
+          // 1. 3D Vehicle-Width Road Carpet Polygon (平铺路面光带)
+          const L = proj.carpet_left_px || [];
+          const R = proj.carpet_right_px || [];
+          if (L.length >= 2 && R.length === L.length) {
+            const grad = ctx.createLinearGradient(0, H, 0, H * 0.48);
+            grad.addColorStop(0, "rgba(56, 189, 248, 0.44)");
+            grad.addColorStop(0.55, "rgba(52, 211, 153, 0.30)");
+            grad.addColorStop(1, "rgba(56, 189, 248, 0.14)");
+
+            ctx.beginPath();
+            ctx.moveTo(L[0][0] * sx, L[0][1] * sy);
+            for (let i = 1; i < L.length; i++) ctx.lineTo(L[i][0] * sx, L[i][1] * sy);
+            for (let i = R.length - 1; i >= 0; i--) ctx.lineTo(R[i][0] * sx, R[i][1] * sy);
+            ctx.closePath();
+            ctx.fillStyle = grad;
+            ctx.fill();
+
+            // Corridor glowing edge rails
+            ctx.strokeStyle = "rgba(56, 189, 248, 0.78)";
+            ctx.lineWidth = 2.0;
+            ctx.beginPath();
+            L.forEach((p, i) => { if (i === 0) ctx.moveTo(p[0] * sx, p[1] * sy); else ctx.lineTo(p[0] * sx, p[1] * sy); });
+            ctx.stroke();
+            ctx.beginPath();
+            R.forEach((p, i) => { if (i === 0) ctx.moveTo(p[0] * sx, p[1] * sy); else ctx.lineTo(p[0] * sx, p[1] * sy); });
+            ctx.stroke();
+
+            // Transverse perspective ribs along the road carpet
+            ctx.strokeStyle = "rgba(224, 242, 254, 0.25)";
+            ctx.lineWidth = 1.2;
+            for (let i = 0; i < L.length; i += 6) {
+              ctx.beginPath();
+              ctx.moveTo(L[i][0] * sx, L[i][1] * sy);
+              ctx.lineTo(R[i][0] * sx, R[i][1] * sy);
+              ctx.stroke();
+            }
+          }
+
+          // 2. Optional Ground Truth dashed curve
+          if (showGt && proj.gt_center_px && proj.gt_center_px.length >= 2) {
+            ctx.strokeStyle = "#fb7185";
+            ctx.lineWidth = 3.0;
+            ctx.setLineDash([8, 6]);
+            ctx.beginPath();
+            proj.gt_center_px.forEach((p, i) => {
+              if (i === 0) ctx.moveTo(p[0] * sx, p[1] * sy); else ctx.lineTo(p[0] * sx, p[1] * sy);
+            });
+            ctx.stroke();
+            ctx.setLineDash([]);
+          }
+
+          // 3. VLA Spline Centerline
+          if (proj.spline_center_px && proj.spline_center_px.length >= 2) {
+            ctx.strokeStyle = "#38bdf8";
+            ctx.lineWidth = 3.6;
+            ctx.beginPath();
+            proj.spline_center_px.forEach((p, i) => {
+              if (i === 0) ctx.moveTo(p[0] * sx, p[1] * sy); else ctx.lineTo(p[0] * sx, p[1] * sy);
+            });
+            ctx.stroke();
+          }
+
+          // 4. MPC Tracked Centerline
+          if (proj.mpc_center_px && proj.mpc_center_px.length >= 2) {
+            ctx.strokeStyle = "#34d399";
+            ctx.lineWidth = 2.0;
+            ctx.beginPath();
+            proj.mpc_center_px.forEach((p, i) => {
+              if (i === 0) ctx.moveTo(p[0] * sx, p[1] * sy); else ctx.lineTo(p[0] * sx, p[1] * sy);
+            });
+            ctx.stroke();
+          }
+
+          // 5. Pure Pursuit Lookahead Target Dot
+          if (proj.pp_target_px && proj.pp_target_px.visible) {
+            const tx = proj.pp_target_px.u * sx;
+            const ty = proj.pp_target_px.v * sy;
+            if (tx >= 0 && tx <= W && ty >= 0 && ty <= H) {
+              ctx.fillStyle = "#fbbf24";
+              ctx.strokeStyle = "#0f172a";
+              ctx.lineWidth = 2;
+              ctx.beginPath(); ctx.arc(tx, ty, 7, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+            }
+          }
+
+          // 6. Predicted 6 Waypoint Markers
+          (proj.pred_waypoints_px || []).forEach((wp) => {
+            if (!wp.visible || wp.u === null || wp.v === null) return;
+            const px = wp.u * sx, py = wp.v * sy;
+            if (px < -10 || px > W + 10 || py < -10 || py > H + 10) return;
+            ctx.fillStyle = "#38bdf8";
+            ctx.strokeStyle = "#ffffff";
+            ctx.lineWidth = 2;
+            ctx.beginPath(); ctx.arc(px, py, 5.2, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+
+            ctx.font = "bold 11px monospace";
+            const label = `${wp.t}s`;
+            ctx.fillStyle = "rgba(7, 13, 25, 0.78)";
+            ctx.fillRect(px + 8, py - 11, 32, 16);
+            ctx.fillStyle = "#f8fafc";
+            ctx.fillText(label, px + 11, py + 1);
+          });
+        }
+
+        // HUD Overlay
+        if (hudInfo) {
+          ctx.fillStyle = "rgba(7, 13, 25, 0.76)";
+          ctx.fillRect(12, 12, 340, 48);
+          ctx.strokeStyle = "rgba(56, 189, 248, 0.45)";
+          ctx.lineWidth = 1;
+          ctx.strokeRect(12, 12, 340, 48);
+          ctx.font = "bold 12px monospace";
+          ctx.fillStyle = "#38bdf8";
+          ctx.fillText(hudInfo.line1 || "", 22, 31);
+          ctx.fillStyle = "#e2e8f0";
+          ctx.font = "11px monospace";
+          ctx.fillText(hudInfo.line2 || "", 22, 50);
+
+          // Safety badge top-right
+          const sTxt = hudInfo.safe ? "SAFE PASS" : "LIMIT WARN";
+          ctx.fillStyle = hudInfo.safe ? "rgba(16, 185, 129, 0.85)" : "rgba(244, 63, 94, 0.88)";
+          ctx.fillRect(W - 108, 12, 96, 24);
+          ctx.fillStyle = "#fff";
+          ctx.font = "bold 11px monospace";
+          ctx.fillText(sTxt, W - 96, 28);
+        }
+        ctx.restore();
+      };
+
+      if (!imgUrl || hudInfo?.blackout) {
+        drawAll(null);
+        return;
+      }
+      const cached = getCachedImage(imgUrl, () => drawAll(imgCache.get(imgUrl)));
+      drawAll(cached);
+    }
+
+    async function runGroundingCompare() {
+      const btn = document.getElementById("compareBtn");
+      btn.disabled = true;
+      const idx = Number(document.getElementById("sampleIndex").value);
+      setStatus(`正在对样本 #${idx} 运行 Fulldata vs P4 原图/换图(swap) 视觉接地对照...`);
+      try {
+        const resp = await fetch("/api/compare_grounding", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ index: idx, swap_index: 172 }),
+        });
+        const data = await resp.json();
+        if (!resp.ok) {
+          setStatus(data.error || "对比失败", true);
+          return;
+        }
+        const f = data.models.fulldata;
+        const p = data.models.p4;
+        document.getElementById("compareCard").classList.remove("hidden");
+        document.getElementById("compareBody").innerHTML = `
+          <div class="kpi-grid">
+            <div class="kpi"><div class="k-lbl">Fulldata 换图平均偏移</div><div class="k-val" style="color:var(--amber);">${f.delta_swap_mean_m.toFixed(4)} m</div></div>
+            <div class="kpi"><div class="k-lbl">P4 视觉接地 换图平均偏移</div><div class="k-val" style="color:var(--emerald);">${p.delta_swap_mean_m.toFixed(4)} m</div></div>
+            <div class="kpi"><div class="k-lbl">视觉灵敏度提升倍数</div><div class="k-val" style="color:var(--cyan);">${data.sensitivity_gain_x}×</div></div>
+          </div>
+          <pre class="codebox" style="max-height:170px;">Fulldata [none]: ${f.none.raw_text}
+Fulldata [swap]: ${f.swap.raw_text}
+P4 Grounded [none]: ${p.none.raw_text}
+P4 Grounded [swap]: ${p.swap.raw_text}</pre>
+        `;
+        setStatus(`视觉接地对照完成：P4 换图灵敏度为 Fulldata 的 ${data.sensitivity_gain_x} 倍`);
+      } catch (e) {
+        setStatus("对比异常: " + e.message, true);
+      } finally {
+        btn.disabled = false;
+      }
+    }
+
+    // ==================== VIEW 2: 12 CONTINUOUS VIDEO INFERENCE PLAYER ====================
+    async function selectVideo(videoId, autoPlay = false) {
+      stopLiveGpuStream();
+      pauseVideo();
+      document.querySelectorAll(".vid-card").forEach((c) => {
+        c.classList.toggle("active", c.dataset.vid === videoId);
+      });
+      const adapter = document.getElementById("vidAdapterSel").value;
+      setVidStatus(`正在加载连续视频序列 ${videoId} (${adapter}) 的全部帧推理、3D 投影与 MPC 控车数据...`);
+      try {
+        const resp = await fetch(`/api/video/${videoId}?adapter=${adapter}`);
+        const data = await resp.json();
+        if (!resp.ok) {
+          setVidStatus(data.error || "加载视频序列失败", true);
+          return;
+        }
+        currentVideoData = data;
+        vidFrameIdx = 0;
+
+        document.getElementById("vidHeaderTitle").textContent = `${data.video.title} — ${data.video.subtitle}`;
+        document.getElementById("vidCityTag").textContent = `${data.video.lighting === "night" ? "🌙 " : ""}${data.video.city}`;
+        document.getElementById("vidModeBadge").textContent = `全量推理回放 (${data.adapter_key})`;
+        document.getElementById("vidKpiSafe").textContent = `${data.summary.safety_pass_rate_pct}%`;
+
+        const slider = document.getElementById("vidSlider");
+        slider.min = 0;
+        slider.max = Math.max(0, data.frames.length - 1);
+        slider.value = 0;
+
+        // Preload CAM_FRONT images for silky-smooth playback
+        data.frames.forEach((fr) => getCachedImage(fr.camera_urls[0], null));
+
+        renderVideoFrame(0);
+        setVidStatus(`已加载 ${data.frames.length} 帧连续驾驶推理 (${data.video.duration_s}s)，整段均值 ADE=${data.summary.mean_ade_m}m，可流畅播放或点击“实时 GPU 逐帧重算”。`);
+        if (autoPlay) playVideo();
+      } catch (e) {
+        setVidStatus("加载异常: " + e.message, true);
+      }
+    }
+
+    function reloadCurrentVideo() {
+      if (currentVideoData) selectVideo(currentVideoData.video.id, vidPlaying);
+    }
+
+    function renderVideoFrame(i) {
+      if (!currentVideoData || !currentVideoData.frames.length) return;
+      const frames = currentVideoData.frames;
+      vidFrameIdx = Math.max(0, Math.min(frames.length - 1, i));
+      const fr = frames[vidFrameIdx];
+      const s4 = fr.stage4_control;
+      const can = s4.can_packet;
+      const showGt = document.getElementById("vidShowGt").checked;
+
+      document.getElementById("vidSlider").value = vidFrameIdx;
+      document.getElementById("vidKpiFrame").textContent = `${fr.frame_no} / ${frames.length} (${fr.time_s.toFixed(1)}s)`;
+      document.getElementById("vidKpiAde").textContent = `${fr.kinematics.speed_kmh.toFixed(1)} km/h | 均 ${currentVideoData.summary.mean_ade_m}m`;
+      document.getElementById("vidKpiCurErr").textContent = fr.ade_m !== null ? `${fr.ade_m.toFixed(3)}m / ${fr.fde_m.toFixed(3)}m` : "--";
+
+      document.getElementById("vidCamHud").textContent = `Frame #${fr.frame_no} (val #${fr.val_idx}) · t=${fr.time_s.toFixed(1)}s`;
+      document.getElementById("vidBevHud").textContent = `MPC误差 ${s4.mpc.mean_track_err_m}m · Ld=${s4.pure_pursuit.lookahead_dist_m}m`;
+
+      const hud = {
+        line1: `Frame ${fr.frame_no}/${frames.length} · ${fr.kinematics.speed_kmh.toFixed(1)} km/h · δ_sw=${can.steer_wheel_angle_deg >= 0 ? "+" : ""}${can.steer_wheel_angle_deg.toFixed(1)}°`,
+        line2: `ADE=${fr.ade_m !== null ? fr.ade_m.toFixed(3) : "--"}m · ${fr.live_gpu ? "⚡ LIVE RTX 3090" : `Precomputed (${currentVideoData.adapter_key})`}`,
+        safe: can.safety_envelope_pass,
+      };
+      drawCamFrontOverlay(document.getElementById("vidCamCanvas"), fr.camera_urls[0], s4.cam_front_proj, showGt, hud);
+      drawBevCanvas(document.getElementById("vidBevCanvas"), fr.waypoints_fl, s4, showGt ? fr.gt_waypoints_fl : null);
+
+      // Mini cockpit
+      const sw = can.steer_wheel_angle_deg;
+      document.getElementById("vidWheelSvg").style.transform = `rotate(${-sw}deg)`;
+      document.getElementById("vidSwText").textContent = `${sw >= 0 ? "+" : ""}${sw.toFixed(1)}°`;
+      document.getElementById("vidSpeedText").textContent = `v=${fr.kinematics.speed_mps.toFixed(2)} m/s (${fr.kinematics.speed_kmh.toFixed(1)} km/h)`;
+      document.getElementById("vidThrVal").textContent = `${can.throttle_pedal_pct}%`;
+      document.getElementById("vidThrBar").style.width = `${can.throttle_pedal_pct}%`;
+      document.getElementById("vidBrkVal").textContent = `${can.brake_pressure_pct}%`;
+      document.getElementById("vidBrkBar").style.width = `${can.brake_pressure_pct}%`;
+      const maxLat = Math.max(...s4.mpc.steps.map((r) => Math.abs(r.a_lat_mps2)));
+      document.getElementById("vidLatVal").textContent = `${maxLat.toFixed(2)} m/s²`;
+      document.getElementById("vidLatBar").style.width = `${Math.min(100, (maxLat / 3.92) * 100)}%`;
+      document.getElementById("vidSafePill").innerHTML = can.safety_envelope_pass
+        ? `<span class="pill ok">✓ SAFE PASS</span>`
+        : `<span class="pill warn">⚠ LIMIT</span>`;
+
+      // Mini 6-cam strip
+      document.getElementById("vidFrameIdTag").textContent = `val #${fr.val_idx} · ${fr.id.slice(0, 14)}...`;
+      const nameToIdx = {};
+      API_CAM_ORDER.forEach((n, idx) => { nameToIdx[n] = idx; });
+      document.getElementById("vidMiniCams").innerHTML = CAM_ORDER.map((cam) => {
+        const ci = nameToIdx[cam];
+        return `<div class="cam-box"><span class="cam-label">${cam.replace("CAM_", "")}</span><img src="${fr.camera_urls[ci]}" alt="${cam}" /></div>`;
+      }).join("");
+
+      drawVideoTelemetryChart();
+    }
+
+    function drawVideoTelemetryChart() {
+      if (!currentVideoData) return;
+      const canvas = document.getElementById("vidChartCanvas");
+      const ctx = canvas.getContext("2d");
+      const W = canvas.width, H = canvas.height;
+      ctx.clearRect(0, 0, W, H);
+      ctx.fillStyle = "#040812";
+      ctx.fillRect(0, 0, W, H);
+
+      const frames = currentVideoData.frames;
+      if (frames.length < 2) return;
+      const padL = 44, padR = 20, padT = 18, padB = 26;
+      const plotW = W - padL - padR;
+      const plotH = H - padT - padB;
+      const xOf = (idx) => padL + (idx / (frames.length - 1)) * plotW;
+
+      // Grid lines
+      ctx.strokeStyle = "#17233b";
+      ctx.lineWidth = 1;
+      for (let g = 0; g <= 4; g++) {
+        const y = padT + (g / 4) * plotH;
+        ctx.beginPath(); ctx.moveTo(padL, y); ctx.lineTo(W - padR, y); ctx.stroke();
+      }
+
+      const speeds = frames.map((f) => f.kinematics.speed_mps);
+      const sws = frames.map((f) => f.stage4_control.can_packet.steer_wheel_angle_deg);
+      const ades = frames.map((f) => f.ade_m || 0);
+
+      const maxSpd = Math.max(12, ...speeds);
+      const maxSw = Math.max(60, ...sws.map((v) => Math.abs(v)));
+      const maxAde = Math.max(2.5, ...ades);
+
+      const drawSeries = (vals, color, normFn) => {
+        ctx.strokeStyle = color;
+        ctx.lineWidth = 2.2;
+        ctx.beginPath();
+        vals.forEach((v, idx) => {
+          const x = xOf(idx);
+          const y = padT + (1 - normFn(v)) * plotH;
+          if (idx === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+        });
+        ctx.stroke();
+      };
+
+      drawSeries(speeds, "#38bdf8", (v) => v / maxSpd);
+      drawSeries(sws, "#34d399", (v) => (v + maxSw) / (2 * maxSw));
+      drawSeries(ades, "#fb7185", (v) => Math.min(1, v / maxAde));
+
+      // Playhead
+      const px = xOf(vidFrameIdx);
+      ctx.strokeStyle = "#fbbf24";
+      ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.moveTo(px, padT - 4); ctx.lineTo(px, H - padB + 4); ctx.stroke();
+
+      // Axis ticks
+      ctx.fillStyle = "#94a3b8";
+      ctx.font = "11px monospace";
+      for (let idx = 0; idx < frames.length; idx += Math.max(1, Math.floor(frames.length / 8))) {
+        ctx.fillText(`${frames[idx].time_s.toFixed(0)}s`, xOf(idx) - 8, H - 8);
+      }
+      ctx.fillStyle = "#38bdf8"; ctx.fillText(`${maxSpd.toFixed(0)}m/s`, 4, padT + 8);
+      ctx.fillStyle = "#fb7185"; ctx.fillText(`${maxAde.toFixed(1)}m`, 4, H - padB);
+    }
+
+    document.getElementById("vidChartCanvas").addEventListener("click", (ev) => {
+      if (!currentVideoData || !currentVideoData.frames.length) return;
+      const rect = ev.target.getBoundingClientRect();
+      const ratio = (ev.clientX - rect.left) / rect.width;
+      const idx = Math.round(ratio * (currentVideoData.frames.length - 1));
+      seekVideoFrame(idx);
+    });
+
+    function playVideo() {
+      if (!currentVideoData) return;
+      vidPlaying = true;
+      document.getElementById("vidPlayBtn").textContent = "⏸ 暂停";
+      clearInterval(vidTimer);
+      const ms = Number(document.getElementById("vidSpeedSel").value);
+      vidTimer = setInterval(() => {
+        const next = (vidFrameIdx + 1) % currentVideoData.frames.length;
+        renderVideoFrame(next);
+      }, ms);
+    }
+
+    function pauseVideo() {
+      vidPlaying = false;
+      document.getElementById("vidPlayBtn").textContent = "▶ 播放";
+      clearInterval(vidTimer);
+      vidTimer = null;
+    }
+
+    function toggleVideoPlay() {
+      if (vidPlaying) pauseVideo(); else playVideo();
+    }
+
+    function restartVideoTimerIfPlaying() {
+      if (vidPlaying) playVideo();
+    }
+
+    function stepVideoFrame(delta) {
+      pauseVideo();
+      if (!currentVideoData) return;
+      const n = currentVideoData.frames.length;
+      renderVideoFrame((vidFrameIdx + delta + n) % n);
+    }
+
+    function seekVideoFrame(idx) {
+      renderVideoFrame(idx);
+    }
+
+    function stopLiveGpuStream() {
+      vidLiveAbort = true;
+      vidLiveRunning = false;
+      const btn = document.getElementById("vidLiveBtn");
+      btn.textContent = "⚡ 实时 GPU 逐帧重算";
+      btn.classList.remove("danger");
+      btn.classList.add("live");
+    }
+
+    async function toggleLiveGpuStream() {
+      if (!currentVideoData) return;
+      if (vidLiveRunning) {
+        stopLiveGpuStream();
+        setVidStatus("已中止实时 GPU 逐帧推理。");
+        return;
+      }
+      pauseVideo();
+      vidLiveRunning = true;
+      vidLiveAbort = false;
+      const btn = document.getElementById("vidLiveBtn");
+      btn.textContent = "■ 停止实时 GPU 推理";
+      btn.classList.remove("live");
+      btn.classList.add("danger");
+      document.getElementById("vidModeBadge").textContent = "⚡ 实时 RTX 3090 逐帧推理中";
+
+      const adapter = document.getElementById("vidAdapterSel").value;
+      const frames = currentVideoData.frames;
+      for (let i = vidFrameIdx; i < frames.length; i++) {
+        if (vidLiveAbort) break;
+        const fr = frames[i];
+        setVidStatus(`⚡ RTX 3090 正在实时推理第 ${i + 1}/${frames.length} 帧 (val #${fr.val_idx})...`);
+        try {
+          const resp = await fetch("/api/infer", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ index: fr.val_idx, adapter, ablation: "none", include_gt: true }),
+          });
+          const res = await resp.json();
+          if (resp.ok) {
+            fr.waypoints_fl = res.stage3_trajectory.waypoints_fl;
+            fr.raw_text = res.stage2_inference.raw_text;
+            fr.stage4_control = res.stage4_control;
+            fr.live_gpu = true;
+            if (res.stage3_trajectory.offline_eval) {
+              fr.ade_m = res.stage3_trajectory.offline_eval.ade_m;
+              fr.fde_m = res.stage3_trajectory.offline_eval.fde_m;
+            }
+            document.getElementById("latencyBadge").textContent = `推理 ${res.meta.inference_ms}ms · 控制 ${res.meta.control_ms}ms`;
+            renderVideoFrame(i);
+          }
+        } catch (e) {
+          setVidStatus("实时推理中断: " + e.message, true);
+          break;
+        }
+      }
+      stopLiveGpuStream();
+      document.getElementById("vidModeBadge").textContent = `实时 GPU 推理完成 (${adapter})`;
+      setVidStatus("连续视频实时 GPU 逐帧推理完成！");
+    }
+
+    function jumpCurrentVideoFrameToSingle() {
+      if (!currentVideoData) return;
+      const fr = currentVideoData.frames[vidFrameIdx];
+      switchView("single");
+      loadSample(fr.val_idx, true);
+    }
+
+    initApp();
+  </script>
+</body>
+</html>

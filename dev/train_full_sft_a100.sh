@@ -1,26 +1,11 @@
 #!/usr/bin/env bash
-# train_full_sft_a100.sh — launch the SFT run that produced the shipped adapter.
+# train_full_sft_a100.sh — launch SFT run on 107.
 #
-# ── WHAT CHANGED AND WHY ────────────────────────────────────────────────────
-# This script used to launch configs/sft_full_a100.yaml — full-SFT + FSDP,
-# 12 epochs, max_samples 6000 — which is NOT the recipe that produced
-# models/adapter_fulldata/. The shipped adapter came from
-# configs/sft_full_a100_fulldata.yaml (LoRA r=64, 3 epochs, 19,840 samples,
-# 1,488 steps, final loss 0.5419, 4h38m14s on 5×A100).
+# USAGE
+#   bash dev/train_full_sft_a100.sh              # 5 A100s, default recipe
+#   GPUS=3,4,5,6,7 CONFIG=configs/sft_p4_visual_grounded.yaml bash dev/train_full_sft_a100.sh
 #
-# Following the old script therefore produced a *different* model — the single
-# most expensive way to lose reproducibility.
-#
-# The old config is kept at configs/sft_full_a100.yaml and is a legitimate
-# alternative recipe (full-SFT + FSDP); it is just not the default here.
-#
-# ── USAGE ──────────────────────────────────────────────────────────────────
-#   bash dev/train_full_sft_a100.sh              # 5 GPUs, shipped recipe
-#   bash dev/train_full_sft_a100.sh 3            # 3 GPUs
-#   CONFIG=../configs/sft_full_a100.yaml bash dev/train_full_sft_a100.sh   # alternative
-#
-# Run this on 107 (the GPU box). The LLaMA-Factory tree and the 19,840-sample
-# training json live there; this script never builds them from scratch.
+# Run this on 107 (the GPU box). The LLaMA-Factory tree and data live there.
 set -euo pipefail
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
@@ -29,7 +14,11 @@ source "$REPO/dev/env.sh"
 
 FSDIR="$REPO/LLaMA-Factory"
 CONFIG="${CONFIG:-$REPO/configs/sft_full_a100_fulldata.yaml}"
-NGPUS="${1:-5}"
+
+# If GPUS or CUDA_VISIBLE_DEVICES specified, respect them; default to 5 A100s (3,4,5,6,7)
+GPUS="${GPUS:-${CUDA_VISIBLE_DEVICES:-3,4,5,6,7}}"
+export CUDA_VISIBLE_DEVICES="$GPUS"
+NGPUS="${1:-$(echo "$GPUS" | tr ',' '\n' | grep -v '^$' | wc -l)}"
 
 # ── preflight ──────────────────────────────────────────────────────────────
 fail=0
@@ -45,7 +34,7 @@ echo "=== FSDrive SFT ==="
 echo "  machine : $FSDRIVE_MACHINE"
 echo "  code rev: $FSDRIVE_CODE_STAMP"
 echo "  config  : $CONFIG"
-echo "  gpus    : $NGPUS"
+echo "  gpus    : $CUDA_VISIBLE_DEVICES (count=$NGPUS)"
 echo "  data    : $FSDIR/data/train_cot_motion.json"
 echo "  HF_HOME : $HF_HOME"
 echo ""
@@ -69,9 +58,9 @@ mkdir -p "$(dirname "$LOG")"
 echo "  log     : $LOG"
 echo ""
 
-# setsid: the trainer must survive an SSH disconnect, otherwise a 4.5 h run
-# dies at the 3 h mark with no trace.
+# setsid: the trainer must survive an SSH disconnect, immune to client shutdown.
 setsid env \
+    CUDA_VISIBLE_DEVICES="$CUDA_VISIBLE_DEVICES" \
     PYTHONPATH="$FSDIR/src" \
     HF_HOME="$HF_HOME" \
     HF_HUB_OFFLINE="$HF_HUB_OFFLINE" \
@@ -81,5 +70,7 @@ setsid env \
     torchrun --standalone --nproc_per_node "$NGPUS" src/train.py "$CONFIG" \
     > "$LOG" 2>&1 < /dev/null &
 
-echo "  started (detached). tail the log:"
-echo "    tail -f $LOG"
+PID=$!
+echo "  pid     : $PID"
+echo "  started (detached via setsid — safe to close client)."
+echo "  tail -f $LOG"

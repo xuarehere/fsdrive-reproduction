@@ -38,4 +38,6 @@ results_viz_*/
 results_videos*/
 hf_cache/
 *.log
+*.pid
 *.old.*
+dev/val_scene_calib_cache.json

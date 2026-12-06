@@ -1,5 +1,7 @@
 # 183 本机 VSCode 调试 + 推理指南
 
+> **🆕 进阶教学手册提示**：配合 `.vscode/launch.json` 新增配置 `8.`~`11.` 的 **60 分钟全生命周期单步穿透实战指南** 已固化至 [`../dev/07-deep-learning-guide/02-vscode-1hour-debug-playbook/README.md`](../dev/07-deep-learning-guide/02-vscode-1hour-debug-playbook/README.md)，本文档保留原始环境建置记录。
+
 > 建立时间：2026-11-04
 > 适用机器：`<DEV-BOX>`（本机，RTX 3090 24GB，VSCode Remote-SSH 已连）
 > 目的：在本机单步调试 Qwen2-VL-2B + LoRA 的推理链路，与 A100 上 v8 结果做回归对照。
