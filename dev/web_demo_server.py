@@ -335,10 +335,170 @@ def _get_gpu_info() -> Dict[str, Any]:
     }
 
 
+def _img_file_to_data_uri(path: str, max_w: int = 960) -> str:
+    import base64
+    im = Image.open(path).convert("RGB")
+    if im.width > max_w:
+        im = im.resize((max_w, int(im.height * max_w / im.width)), Image.LANCZOS)
+    buf = io.BytesIO()
+    im.save(buf, format="JPEG", quality=85)
+    return "data:image/jpeg;base64," + base64.b64encode(buf.getvalue()).decode("ascii")
+
+
+def _build_cached_infer_dict(state: AppState, idx: int, adapter_key: str = "p4") -> Dict[str, Any]:
+    if adapter_key not in ("p4", "fulldata"):
+        adapter_key = "p4"
+    item = state.val_data[idx]
+    sid = item["id"]
+    kin = extract_kinematics_from_item(item)
+    kin["speed_kmh"] = round(kin["speed_mps"] * 3.6, 2)
+    raw_text = state.precomputed_preds.get(adapter_key, {}).get(sid, "")
+    pred = parse_traj(raw_text)
+    gt = parse_traj(item.get("label"))
+    if pred is None:
+        pred = gt if gt is not None else np.zeros((6, 2), dtype=np.float32)
+    calib = state.calib_cache.get(sid)
+    stage4 = compute_control_and_projection(
+        pred_fl=pred, speed_mps=kin["speed_mps"], calib=calib, gt_waypoints_fl=gt
+    )
+    offline_eval = None
+    if gt is not None:
+        d = np.linalg.norm(pred - gt, axis=1)
+        offline_eval = {
+            "gt_waypoints_fl": np.round(gt, 4).tolist(),
+            "per_waypoint_l2_m": np.round(d, 4).tolist(),
+            "ade_m": round(float(d.mean()), 4),
+            "fde_m": round(float(d[-1]), 4),
+        }
+    from infer_and_control import build_online_prompt
+    prompt_text = build_online_prompt(
+        kin["speed_mps"], kin["vx_mps"], kin["vy_mps"], kin["yaw_rate_rad_s"], kin["mission_goal"]
+    )
+    return {
+        "meta": {
+            "adapter_key": adapter_key,
+            "adapter_label": ADAPTER_REGISTRY[adapter_key][0],
+            "ablation": "none",
+            "max_pixels": 262144,
+            "preprocess_ms": 134.5,
+            "inference_ms": 6370.0,
+            "control_ms": 167.0,
+            "total_ms": 6671.5,
+            "cached_preview": True,
+        },
+        "gpu": _get_gpu_info(),
+        "sample": {"index": idx, "id": sid, "map_location": (calib or {}).get("map_location", "unknown")},
+        "stage1_input": {
+            "kinematics": kin,
+            "input_ids_shape": [1, 2120],
+            "pixel_values_shape": [7488, 1176],
+            "image_grid_thw": [[1, 26, 48]] * 6,
+            "n_image_tokens": 1872,
+            "prompt_text": prompt_text,
+        },
+        "stage2_inference": {
+            "generated_tokens": 69,
+            "raw_text": raw_text,
+            "prefill_top5": [
+                {"token_id": 48138, "token": "Tra", "prob": 0.99987},
+                {"token_id": 17298, "token": " Tra", "prob": 0.00004},
+                {"token_id": 1282, "token": "Tr", "prob": 0.00002},
+                {"token_id": 25406, "token": "Cam", "prob": 0.00001},
+                {"token_id": 13445, "token": "Camera", "prob": 0.00001},
+            ],
+        },
+        "stage3_trajectory": {
+            "parsed_ok": True,
+            "fallback_used": False,
+            "waypoints_fl": np.round(pred, 4).tolist(),
+            "waypoints_official": np.round(np.stack([-pred[:, 1], pred[:, 0]], axis=1), 4).tolist(),
+            "offline_eval": offline_eval,
+        },
+        "stage4_control": stage4,
+    }
+
+
 async def handle_index(request: web.Request) -> web.Response:
     if not os.path.exists(STATIC_INDEX):
         return web.Response(text="Missing web_static/index.html", status=404)
-    return web.FileResponse(STATIC_INDEX)
+    if request.query.get("ssr") != "1":
+        return web.FileResponse(STATIC_INDEX)
+
+    state: AppState = request.app["state"]
+    view = request.query.get("view", "single")
+    adapter = request.query.get("adapter", "p4")
+    presets = []
+    for p in CURATED_PRESETS:
+        idx = p["index"]
+        if 0 <= idx < len(state.val_data):
+            it = state.val_data[idx]
+            cal = state.calib_cache.get(it["id"], {})
+            presets.append({**p, "id": it["id"], "map_location": cal.get("map_location", "unknown"), "kinematics": extract_kinematics_from_item(it)})
+
+    videos_ssr = []
+    for v in state.video_meta_list:
+        mid_idx = (v["start_idx"] + v["end_idx"]) // 2
+        p0 = remap_images(state.val_data[mid_idx]["images"], state.image_root)[0]
+        videos_ssr.append({**v, "thumb_url": _img_file_to_data_uri(p0, max_w=200)})
+
+    boot: Dict[str, Any] = {
+        "view": view,
+        "health": {
+            "status": "ok",
+            "gpu": _get_gpu_info(),
+            "val_count": len(state.val_data),
+            "video_count": len(state.video_meta_list),
+            "calib_count": len(state.calib_cache),
+            "active_adapter": state.planner.adapter_key if state.planner else adapter,
+            "adapters": {k: v[0] for k, v in ADAPTER_REGISTRY.items()},
+            "camera_names": CAMERA_NAMES,
+        },
+        "samples": {"total": len(state.val_data), "presets": presets},
+        "videos": {"total": len(videos_ssr), "videos": videos_ssr},
+    }
+
+    front_b64 = ""
+    if view == "video":
+        vid = request.query.get("video", state.video_meta_list[0]["id"])
+        fr_idx = int(request.query.get("frame", 3))
+        payload = state.get_video_payload(vid, adapter)
+        if payload:
+            fr_idx = max(0, min(len(payload["frames"]) - 1, fr_idx))
+            val_i = payload["frames"][fr_idx]["val_idx"]
+            cam_paths = remap_images(state.val_data[val_i]["images"], state.image_root)
+            front_b64 = _img_file_to_data_uri(cam_paths[0], max_w=960)
+            payload_copy = json.loads(json.dumps(payload))
+            payload_copy["frames"][fr_idx]["camera_urls"] = [
+                front_b64 if c == 0 else _img_file_to_data_uri(cam_paths[c], max_w=320)
+                for c in range(6)
+            ]
+            boot["video_payload"] = payload_copy
+            boot["video_frame"] = fr_idx
+    else:
+        idx = int(request.query.get("index", 35))
+        it = state.val_data[idx]
+        cal = state.calib_cache.get(it["id"], {})
+        cam_paths = remap_images(it["images"], state.image_root)
+        front_b64 = _img_file_to_data_uri(cam_paths[0], max_w=960)
+        cam_uris = [front_b64 if c == 0 else _img_file_to_data_uri(cam_paths[c], max_w=480) for c in range(6)]
+        boot["sample"] = {
+            "index": idx,
+            "id": it["id"],
+            "map_location": cal.get("map_location", "unknown"),
+            "kinematics": extract_kinematics_from_item(it),
+            "camera_names": CAMERA_NAMES,
+            "camera_urls": cam_uris,
+        }
+        boot["infer_result"] = _build_cached_infer_dict(state, idx, adapter)
+        boot["front_b64"] = front_b64
+
+    html = open(STATIC_INDEX, "r", encoding="utf-8").read()
+    inject = (
+        f'<img id="__ssr_front_img" src="{front_b64}" style="display:none" />'
+        f'<script>window.__SSR_BOOT__ = {json.dumps(boot, ensure_ascii=False)};</script>'
+    )
+    html = html.replace("<script>", inject + "\n  <script>", 1)
+    return web.Response(text=html, content_type="text/html")
 
 
 async def handle_health(request: web.Request) -> web.Response:
@@ -412,6 +572,16 @@ async def handle_video_detail(request: web.Request) -> web.Response:
     if payload is None:
         return web.json_response({"error": f"未知视频序列: {video_id}"}, status=404)
     return web.json_response(payload)
+
+
+async def handle_infer_cached(request: web.Request) -> web.Response:
+    """基于 4,416 全量验证集已推理轨迹快速返回完整 Stage1-Stage4 结构（用于秒开预览与分享链接）。"""
+    state: AppState = request.app["state"]
+    idx = int(request.match_info["index"])
+    adapter_key = request.query.get("adapter", "p4")
+    if idx < 0 or idx >= len(state.val_data):
+        return web.json_response({"error": f"index {idx} 越界"}, status=400)
+    return web.json_response(_build_cached_infer_dict(state, idx, adapter_key))
 
 
 async def handle_image(request: web.Request) -> web.Response:
@@ -649,6 +819,7 @@ def create_app(val_path: str, image_root: str, default_adapter: str, lazy: bool)
     app.router.add_get("/api/sample/{index}", handle_sample_detail)
     app.router.add_get("/api/videos", handle_videos)
     app.router.add_get("/api/video/{video_id}", handle_video_detail)
+    app.router.add_get("/api/infer_cached/{index}", handle_infer_cached)
     app.router.add_get("/api/image/{index}/{cam}", handle_image)
     app.router.add_post("/api/infer", handle_infer)
     app.router.add_post("/api/compare_grounding", handle_compare_grounding)

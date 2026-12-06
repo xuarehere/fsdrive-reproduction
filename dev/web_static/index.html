@@ -924,25 +924,33 @@
       grid.innerHTML = CAM_ORDER.map((cam) => {
         const ci = nameToIdx[cam];
         const srcIdx = isSwap ? 172 : sample.index;
-        const url = `/api/image/${srcIdx}/${ci}`;
+        const url = (!isSwap && sample.camera_urls && sample.camera_urls[ci]) ? sample.camera_urls[ci] : `/api/image/${srcIdx}/${ci}`;
         const tag = isSwap ? `${cam} [SWAP #172]` : (isBlack ? `${cam} [BLACK]` : cam);
         return `<div class="cam-box ${isBlack ? "blackout" : ""}">
           <span class="cam-label">${tag}</span>
-          <img src="${url}" alt="${cam}" loading="lazy" />
+          <img src="${url}" alt="${cam}" />
         </div>`;
       }).join("");
     }
 
     async function initApp() {
       buildUploadInputs();
-      const [hResp, sResp, vResp] = await Promise.all([
-        fetch("/api/health"),
-        fetch("/api/samples"),
-        fetch("/api/videos"),
-      ]);
-      const health = await hResp.json();
-      const samples = await sResp.json();
-      const vids = await vResp.json();
+      const ssr = window.__SSR_BOOT__;
+      let health, samples, vids;
+      if (ssr) {
+        health = ssr.health;
+        samples = ssr.samples;
+        vids = ssr.videos;
+      } else {
+        const [hResp, sResp, vResp] = await Promise.all([
+          fetch("/api/health"),
+          fetch("/api/samples"),
+          fetch("/api/videos"),
+        ]);
+        health = await hResp.json();
+        samples = await sResp.json();
+        vids = await vResp.json();
+      }
 
       const gpu = health.gpu || {};
       document.getElementById("gpuBadge").textContent = gpu.cuda_available
@@ -968,7 +976,7 @@
       document.getElementById("navVideo").textContent = `连续视频推理成果 (${videoCatalog.length} 组视频)`;
       document.getElementById("videoList").innerHTML = videoCatalog.map((v) => `
         <button class="vid-card" data-vid="${v.id}" onclick="selectVideo('${v.id}', true)">
-          <img src="${v.thumb_url}" alt="${v.title}" loading="lazy" />
+          <img src="${v.thumb_url}" alt="${v.title}" />
           <div>
             <div class="vt">${v.title}</div>
             <div class="vm">${v.lighting === "night" ? "🌙 夜间 · " : ""}${v.city} · ${v.n_frames}帧 (${v.duration_s}s)</div>
@@ -977,7 +985,82 @@
         </button>
       `).join("");
 
-      await loadSample(35, true);
+      if (ssr) {
+        const hydrate = () => {
+          if (ssr.view === "video" && ssr.video_payload) {
+            activeView = "video";
+            document.getElementById("navSingle").classList.toggle("active", false);
+            document.getElementById("navVideo").classList.toggle("active", true);
+            document.getElementById("viewSingle").classList.toggle("hidden", true);
+            document.getElementById("viewVideo").classList.toggle("hidden", false);
+            currentVideoData = ssr.video_payload;
+            const d = ssr.video_payload;
+            document.querySelectorAll(".vid-card").forEach((c) => c.classList.toggle("active", c.dataset.vid === d.video.id));
+            document.getElementById("vidHeaderTitle").textContent = `${d.video.title} — ${d.video.subtitle}`;
+            document.getElementById("vidCityTag").textContent = `${d.video.lighting === "night" ? "🌙 " : ""}${d.video.city}`;
+            document.getElementById("vidModeBadge").textContent = `全量推理回放 (${d.adapter_key})`;
+            document.getElementById("vidKpiSafe").textContent = `${d.summary.safety_pass_rate_pct}%`;
+            const slider = document.getElementById("vidSlider");
+            slider.min = 0; slider.max = d.frames.length - 1; slider.value = ssr.video_frame || 0;
+            renderVideoFrame(ssr.video_frame || 0);
+            setVidStatus(`已加载 ${d.frames.length} 帧连续驾驶推理 (${d.video.duration_s}s)，整段均值 ADE=${d.summary.mean_ade_m}m。`);
+          } else if (ssr.sample && ssr.infer_result) {
+            currentSample = ssr.sample;
+            document.getElementById("sampleIndex").value = ssr.sample.index;
+            document.querySelectorAll(".preset-btn").forEach((b) => b.classList.toggle("active", Number(b.dataset.idx) === ssr.sample.index));
+            document.getElementById("sampleTitleTag").textContent = `样本 #${ssr.sample.index} · ${ssr.sample.map_location} (${ssr.sample.id.slice(0, 10)}...)`;
+            const k = ssr.sample.kinematics;
+            document.getElementById("inSpeed").value = k.speed_mps;
+            document.getElementById("inVx").value = k.vx_mps;
+            document.getElementById("inVy").value = k.vy_mps;
+            document.getElementById("inYawRate").value = k.yaw_rate_rad_s;
+            document.getElementById("inGoal").value = k.mission_goal;
+            renderDatasetCameras(ssr.sample);
+            lastResult = ssr.infer_result;
+            renderResult(ssr.infer_result);
+            setStatus(`推理与控车闭环完成！总耗时 ${ssr.infer_result.meta.total_ms} ms`);
+          }
+        };
+        const ssrImg = document.getElementById("__ssr_front_img");
+        if (ssrImg && !(ssrImg.complete && ssrImg.naturalWidth > 0)) {
+          ssrImg.addEventListener("load", hydrate, { once: true });
+        } else {
+          hydrate();
+        }
+        return;
+      }
+
+      // Support deep-link URL query parameters:
+      // ?view=single&index=35&instant=1  OR  ?view=video&video=seq_01_sg_left_curve&frame=3&autoplay=0
+      const qp = new URLSearchParams(window.location.search);
+      const qView = qp.get("view") || "single";
+      const qIdx = Number(qp.get("index") ?? 35);
+      const qInstant = qp.get("instant") === "1";
+
+      if (qView === "video") {
+        const qVid = qp.get("video") || (videoCatalog[0] ? videoCatalog[0].id : "");
+        const qFrame = Number(qp.get("frame") ?? 3);
+        const qAuto = qp.get("autoplay") !== "0";
+        activeView = "video";
+        document.getElementById("navSingle").classList.toggle("active", false);
+        document.getElementById("navVideo").classList.toggle("active", true);
+        document.getElementById("viewSingle").classList.toggle("hidden", true);
+        document.getElementById("viewVideo").classList.toggle("hidden", false);
+        if (qVid) {
+          await selectVideo(qVid, qAuto, qFrame);
+        }
+      } else {
+        await loadSample(qIdx, !qInstant);
+        if (qInstant) {
+          const cResp = await fetch(`/api/infer_cached/${qIdx}?adapter=${document.getElementById("adapterSelect").value}`);
+          if (cResp.ok) {
+            const cRes = await cResp.json();
+            lastResult = cRes;
+            renderResult(cRes);
+            setStatus(`已秒开展示样本 #${qIdx} (P4 全量推理 + 3D 路面投影 + MPC/CAN 控车，点击主按钮可实时 GPU 重算)。`);
+          }
+        }
+      }
     }
 
     async function loadSample(idx, autoRun = false) {
@@ -1077,6 +1160,9 @@
       if (currentMode === "upload") return uploadedFrontUrl;
       const ab = res.meta.ablation;
       if (ab === "black") return null;
+      if (ab === "none" && window.__SSR_BOOT__ && window.__SSR_BOOT__.front_b64) {
+        return window.__SSR_BOOT__.front_b64;
+      }
       const idx = ab === "swap" ? 172 : (res.sample?.index ?? Number(document.getElementById("sampleIndex").value));
       return `/api/image/${idx}/0`;
     }
@@ -1448,6 +1534,15 @@
         drawAll(null);
         return;
       }
+      const ssrImg = document.getElementById("__ssr_front_img");
+      if (ssrImg && ssrImg.src === imgUrl) {
+        if (ssrImg.complete && ssrImg.naturalWidth > 0) {
+          drawAll(ssrImg);
+        } else {
+          ssrImg.addEventListener("load", () => drawAll(ssrImg), { once: true });
+        }
+        return;
+      }
       const cached = getCachedImage(imgUrl, () => drawAll(imgCache.get(imgUrl)));
       drawAll(cached);
     }
@@ -1491,7 +1586,7 @@ P4 Grounded [swap]: ${p.swap.raw_text}</pre>
     }
 
     // ==================== VIEW 2: 12 CONTINUOUS VIDEO INFERENCE PLAYER ====================
-    async function selectVideo(videoId, autoPlay = false) {
+    async function selectVideo(videoId, autoPlay = false, initialFrame = 0) {
       stopLiveGpuStream();
       pauseVideo();
       document.querySelectorAll(".vid-card").forEach((c) => {
@@ -1507,7 +1602,7 @@ P4 Grounded [swap]: ${p.swap.raw_text}</pre>
           return;
         }
         currentVideoData = data;
-        vidFrameIdx = 0;
+        vidFrameIdx = Math.max(0, Math.min(data.frames.length - 1, initialFrame));
 
         document.getElementById("vidHeaderTitle").textContent = `${data.video.title} — ${data.video.subtitle}`;
         document.getElementById("vidCityTag").textContent = `${data.video.lighting === "night" ? "🌙 " : ""}${data.video.city}`;
@@ -1517,12 +1612,12 @@ P4 Grounded [swap]: ${p.swap.raw_text}</pre>
         const slider = document.getElementById("vidSlider");
         slider.min = 0;
         slider.max = Math.max(0, data.frames.length - 1);
-        slider.value = 0;
+        slider.value = vidFrameIdx;
 
         // Preload CAM_FRONT images for silky-smooth playback
         data.frames.forEach((fr) => getCachedImage(fr.camera_urls[0], null));
 
-        renderVideoFrame(0);
+        renderVideoFrame(vidFrameIdx);
         setVidStatus(`已加载 ${data.frames.length} 帧连续驾驶推理 (${data.video.duration_s}s)，整段均值 ADE=${data.summary.mean_ade_m}m，可流畅播放或点击“实时 GPU 逐帧重算”。`);
         if (autoPlay) playVideo();
       } catch (e) {

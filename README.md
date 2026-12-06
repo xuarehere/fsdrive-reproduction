@@ -5,6 +5,35 @@
 > Upstream paper: *FutureSightDrive: Thinking Visually with Spatio-Temporal CoT for Autonomous Driving* — Zeng et al., Amap/Alibaba + Xi'an Jiaotong University + DAMO Academy.  
 > Upstream code: [`MIV-XJTU/FSDrive`](https://github.com/MIV-XJTU/FSDrive) · [arXiv:2505.17685](https://arxiv.org/abs/2505.17685) · [project page](https://miv-xjtu.github.io/FSDrive.github.io)
 
+<p align="center">
+  <img src="docs/a100-sft/figures/demo_continuous_vla_driving.gif" alt="FSDrive Continuous VLA Driving Demo (Day Left Curve + Night S-Curve)" width="96%" />
+  <br/>
+  <em>▲ Live continuous inference demo (<code>adapter_p4_visual_grounded</code>): Singapore One-North daytime left curve &amp; Holland Village low-light night S-curve — calibrated <code>CAM_FRONT</code> 1.8 m 3D road carpet + synchronized BEV + 2D bicycle MPC &amp; real-time steering/CAN telemetry (100% <code>0.4g</code> safety envelope pass).</em>
+</p>
+
+---
+
+## 🖥️ Live Platform Screenshots (Zero-CDN Local HTTP Cockpit)
+
+### 1. Single-Frame 4-Stage VLA Planning & Chassis Control Cockpit (12 Curated Scenarios + 6-Cam Upload + Live Ablation)
+
+![FSDrive Single-Frame Cockpit: 6-Cam Surround, BEV + Calibrated CAM_FRONT 3D Road Carpet, Prefill Top-5 Logits, Pure Pursuit/MPC & CAN](docs/a100-sft/figures/platform_single_cockpit.png)
+
+### 2. 12 Continuous Driving Video Sequences (409 Frames · Day & Night Multi-City Playback + Live GPU Streaming)
+
+<table>
+  <tr>
+    <td align="center" width="50%">
+      <img src="docs/a100-sft/figures/platform_continuous_video_day.png" alt="Daytime Continuous Video Inference" />
+      <br/><sub><b>Daytime Continuous Sequence (<code>seq_01</code> Singapore One-North · 34 frames)</b><br/>Calibrated 3D road carpet + BEV + steering cockpit + 6-cam strip + clickable telemetry chart</sub>
+    </td>
+    <td align="center" width="50%">
+      <img src="docs/a100-sft/figures/platform_continuous_video_night.png" alt="Nighttime Low-Light Continuous Video Inference" />
+      <br/><sub><b>Nighttime Low-Light Sequence (<code>seq_10</code> Holland Village · 34 frames)</b><br/>100% <code>0.4g</code> safety pass rate with smooth trajectory tracking under low-light glare</sub>
+    </td>
+  </tr>
+</table>
+
 ---
 
 ## 🚀 Flagship Deliverable: Interactive End-to-End VLA & Control Platform
