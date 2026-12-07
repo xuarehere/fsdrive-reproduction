@@ -2018,7 +2018,13 @@ P4 Grounded [swap]: ${p.swap.raw_text}</pre>
     };
 
     function initGlossaryTooltips() {
-      const pop = document.getElementById("termPopover");
+      let pop = document.getElementById("termPopover");
+      if (!pop) {
+        pop = document.createElement("div");
+        pop.id = "termPopover";
+        pop.setAttribute("role", "tooltip");
+        document.body.appendChild(pop);
+      }
       let activeEl = null;
 
       function positionPopover(target) {
@@ -2033,9 +2039,7 @@ P4 Grounded [swap]: ${p.swap.raw_text}</pre>
         pop.style.top = `${top}px`;
       }
 
-      document.addEventListener("mouseover", (ev) => {
-        const el = ev.target.closest("[data-tip]");
-        if (!el) return;
+      function showFor(el) {
         const info = TERM_GLOSSARY[el.dataset.tip];
         if (!info) return;
         activeEl = el;
@@ -2046,22 +2050,57 @@ P4 Grounded [swap]: ${p.swap.raw_text}</pre>
         `;
         pop.classList.add("show");
         positionPopover(el);
+      }
+
+      function hideTip() {
+        activeEl = null;
+        pop.classList.remove("show");
+      }
+
+      document.addEventListener("mouseover", (ev) => {
+        if (!ev.target || typeof ev.target.closest !== "function") return;
+        const el = ev.target.closest("[data-tip]");
+        if (!el) return;
+        if (el !== activeEl) showFor(el);
       });
 
       document.addEventListener("mouseout", (ev) => {
         if (!activeEl) return;
         const rel = ev.relatedTarget;
         if (rel && activeEl.contains(rel)) return;
-        if (ev.target.closest("[data-tip]") === activeEl) {
-          activeEl = null;
-          pop.classList.remove("show");
+        if (ev.target && typeof ev.target.closest === "function" && ev.target.closest("[data-tip]") === activeEl) {
+          hideTip();
         }
       });
+
+      document.addEventListener("click", (ev) => {
+        if (!ev.target || typeof ev.target.closest !== "function") return;
+        const el = ev.target.closest(".term-tip[data-tip]");
+        if (el) {
+          showFor(el);
+        } else if (activeEl && !activeEl.contains(ev.target)) {
+          hideTip();
+        }
+      });
+
+      window.addEventListener("scroll", () => {
+        if (activeEl) positionPopover(activeEl);
+      }, { passive: true });
+
+      const previewKey = new URLSearchParams(window.location.search).get("preview_tip");
+      if (previewKey) {
+        window.addEventListener("load", () => {
+          const target = document.querySelector(`[data-tip="${previewKey}"]`);
+          if (target) {
+            pop.style.transition = "none";
+            showFor(target);
+          }
+        }, { once: true });
+      }
     }
 
     initGlossaryTooltips();
     initApp();
   </script>
-  <div id="termPopover" role="tooltip"></div>
 </body>
 </html>
