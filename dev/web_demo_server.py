@@ -48,7 +48,7 @@ LOCAL_FULL_PREDS = os.path.join(REPO_ROOT, "results", "full_val_4416", "preds.js
 
 # 12 组典型工况单帧案例（覆盖新加坡/波士顿、白天/夜间、左转/右转/急弯/高速/起步/换图对照）
 CURATED_PRESETS = [
-    {"index": 35, "title": "新加坡左弯主力基准 (#35)", "category": "弯道基准", "tag": "7.63 m/s · 左转 +0.13 rad/s · 拆机主力"},
+    {"index": 35, "title": "新加坡左弯主力基准 (#35)", "category": "弯道基准", "tag": "7.63 m/s · 左转 +0.13 rad/s · 典型弯道"},
     {"index": 2575, "title": "女皇镇快速路超稳巡航 (#2575)", "category": "高速稳态", "tag": "12.01 m/s · ADE≈0.08m 教科书案例"},
     {"index": 930, "title": "波士顿主干道稳态巡航 (#930)", "category": "北美道路", "tag": "10.21 m/s · Boston · ADE≈0.48m"},
     {"index": 358, "title": "新加坡中高速右转弯 (#358)", "category": "右转机动", "tag": "8.46 m/s · 右转 -0.18 rad/s"},
@@ -67,7 +67,7 @@ CURATED_VIDEO_SCENES = [
     {
         "id": "seq_01_sg_left_curve",
         "title": "01 · 新加坡纬壹科技城连续左弯",
-        "subtitle": "含生命周期主力样本 #35 · 开阔弯道连续转向与速度调节",
+        "subtitle": "含标准基准场景 #35 · 开阔弯道连续转向与速度调节",
         "city": "Singapore One-North",
         "lighting": "day",
         "start_idx": 32,
@@ -896,7 +896,7 @@ def main():
 
     _install_safe_stdio(args.port)
     app = create_app(args.val_data, args.image_root, args.adapter, args.lazy)
-    print(f"[server] FSDrive Showcase running at http://{args.host}:{args.port} (local: http://127.0.0.1:{args.port})", flush=True)
+    print(f"[server] DriveScape Studio running at http://{args.host}:{args.port} (local: http://127.0.0.1:{args.port})", flush=True)
     web.run_app(app, host=args.host, port=args.port, print=None)
 
 

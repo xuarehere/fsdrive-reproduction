@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>FSDrive · VLA 端到端自动驾驶推理与连续视频展示台</title>
+  <title>驭境 · 端到端自动驾驶全链路推演与安全评估平台 (DriveScape Studio)</title>
   <style>
     :root {
       --bg: #070d19;
@@ -486,8 +486,8 @@
     <div class="brand">
       <div class="brand-dot"></div>
       <div>
-        <h1>FSDrive · VLA 端到端自动驾驶推理与连续视频展示台</h1>
-        <div class="sub">Qwen2-VL-2B + LoRA (73.86M) → (6,2) 规划轨迹 → CAM_FRONT 3D 走廊投影 + Pure Pursuit / 运动学 MPC + CAN</div>
+        <h1>驭境 · 端到端自动驾驶全链路推演与安全评估平台 <span style="font-size:12px;font-weight:500;color:var(--cyan);font-family:var(--mono);">DriveScape Studio</span></h1>
+        <div class="sub">六路环视融合感知 → 未来 3s 轨迹规划 → CAM_FRONT 3D 走廊投影 + Pure Pursuit / 运动学 MPC + CAN 线控闭环</div>
       </div>
     </div>
 
@@ -498,7 +498,7 @@
 
     <div class="badges">
       <span class="pill" id="gpuBadge">GPU 检测中...</span>
-      <span class="pill ok" id="adapterBadge">Adapter: loading</span>
+      <span class="pill ok" id="adapterBadge">引擎: 加载中</span>
       <span class="pill" id="latencyBadge">耗时: -- ms</span>
     </div>
   </header>
@@ -513,7 +513,7 @@
         </div>
 
         <div class="tabs">
-          <button class="tab-btn active" id="tabDataset" onclick="setMode('dataset')">nuScenes 现场</button>
+          <button class="tab-btn active" id="tabDataset" onclick="setMode('dataset')">实车路采场景</button>
           <button class="tab-btn" id="tabUpload" onclick="setMode('upload')">上传 6 路图片</button>
         </div>
 
@@ -566,22 +566,22 @@
 
       <section class="card">
         <div class="card-title">
-          <span>模型适配器与受控消融</span>
-          <span class="stage-tag">MODEL</span>
+          <span>规划引擎版本与鲁棒性消融</span>
+          <span class="stage-tag">ENGINE</span>
         </div>
-        <label>推理模型权重</label>
+        <label>规控引擎版本</label>
         <select id="adapterSelect">
-          <option value="p4">adapter_p4_visual_grounded (视觉接地修复版 · 推荐)</option>
-          <option value="fulldata">adapter_fulldata (全量运动学基线版)</option>
-          <option value="base">Qwen2-VL-2B-Instruct (裸基座无 LoRA 对照)</option>
+          <option value="p4">智驾规划引擎 v2.0（视觉增强版 · 推荐）</option>
+          <option value="fulldata">智驾规划引擎 v1.0（运动学基线版）</option>
+          <option value="base">通用底座对照（未适配版）</option>
         </select>
 
         <label><span class="term-tip" data-tip="ablation">受控消融干预 (Ablation)<i class="term-q">?</i></span></label>
         <select id="ablationSelect" onchange="onAblationChange()">
-          <option value="none">none · 原图 + 完整动力学 Hint</option>
-          <option value="swap">swap · 跨场景换图 (#172) 检验是否看图</option>
+          <option value="none">none · 原图 + 完整动力学先验</option>
+          <option value="swap">swap · 跨场景换图 (#172) 检验视觉响应</option>
           <option value="black">black · 六路全黑图像</option>
-          <option value="drop_hints">drop_hints · 去除车速与车辆状态 Hint</option>
+          <option value="drop_hints">drop_hints · 去除车速与车辆状态先验</option>
         </select>
 
         <label style="display:flex;align-items:center;gap:6px;margin-top:10px;cursor:pointer;color:var(--text);">
@@ -589,10 +589,10 @@
         </label>
 
         <button class="btn-primary" id="runBtn" data-tip="btn_infer" onclick="runInference()">执行端到端推理与控车</button>
-        <button class="btn-secondary" id="compareBtn" data-tip="btn_compare" onclick="runGroundingCompare()">一键实测 P4 vs Fulldata 换图灵敏度</button>
+        <button class="btn-secondary" id="compareBtn" data-tip="btn_compare" onclick="runGroundingCompare()">一键实测 v2.0 vs v1.0 视觉灵敏度对照</button>
         <div class="btn-diff-box">
-          <div><b>① 执行端到端推理与控车</b>（~6.8s）：用当前选中的 1 个模型 + 1 个条件跑单次全链路，刷新全驾驶舱与 CAN 帧。</div>
-          <div style="margin-top:3px;"><b>② 一键实测换图灵敏度</b>（~35s）：自动切换双模型在原图/换图下连跑 4 轮推理，量化对比 P4 视觉接地提升倍数。</div>
+          <div><b>① 执行端到端推理与控车</b>（~6.8s）：用当前选中的 1 个引擎版本 + 1 组场景条件跑单次全链路，刷新全驾驶舱与 CAN 帧。</div>
+          <div style="margin-top:3px;"><b>② 一键实测视觉灵敏度对照</b>（~35s）：自动切换双版本引擎在原图/换图下连跑 4 轮推理，量化对比 v2.0 视觉感知提升倍数。</div>
         </div>
         <div class="status-line" id="statusLine">准备就绪。</div>
       </section>
@@ -635,7 +635,7 @@
 
           <div class="canvas-panel">
             <div class="canvas-subhead">
-              <b>CAM_FRONT 前视路面走廊投影 (nuScenes 真实内外参 3D→2D)</b>
+              <b>CAM_FRONT 前视路面走廊投影 (车载相机真实标定 3D→2D)</b>
               <span id="camProjMetaTag">1600×900 标定投影</span>
             </div>
             <canvas id="camFrontCanvas" class="viz-canvas" width="960" height="540"></canvas>
@@ -643,7 +643,7 @@
         </div>
         <div class="bev-legend">
           <span class="leg-item term-tip" data-tip="corridor"><i class="leg-dot" style="background:rgba(56,189,248,0.55);height:8px;"></i> 1.8m 车身通行走廊 (3D 路面投影)<i class="term-q">?</i></span>
-          <span class="leg-item term-tip" data-tip="spline"><i class="leg-dot" style="background:#38bdf8;"></i> VLA 规划路点 + 20Hz 三次样条<i class="term-q">?</i></span>
+          <span class="leg-item term-tip" data-tip="spline"><i class="leg-dot" style="background:#38bdf8;"></i> 端到端规划路点 + 20Hz 三次样条<i class="term-q">?</i></span>
           <span class="leg-item term-tip" data-tip="mpc"><i class="leg-dot" style="background:#34d399;"></i> 车辆运动学 MPC 跟踪轨迹<i class="term-q">?</i></span>
           <span class="leg-item term-tip" data-tip="pure_pursuit"><i class="leg-dot" style="background:#fbbf24;"></i> Pure Pursuit 自适应前瞻目标点<i class="term-q">?</i></span>
           <span class="leg-item term-tip" data-tip="gt"><i class="leg-dot" style="background:#fb7185;"></i> 人类真值 GT (仅离线对比)<i class="term-q">?</i></span>
@@ -655,15 +655,15 @@
       <div class="split-2">
         <section class="card">
           <div class="card-title">
-            <span>阶段二 · VLA <span class="term-tip" data-tip="prefill_logits">首步 Prefill Logits<i class="term-q">?</i></span> 与自回归生成剖析</span>
-            <span class="stage-tag">STAGE 2 · VLA DECODE</span>
+            <span>阶段二 · 规划置信度与 <span class="term-tip" data-tip="prefill_logits">首步输出概率分布<i class="term-q">?</i></span></span>
+            <span class="stage-tag">STAGE 2 · DECODE</span>
           </div>
           <div class="kpi-grid">
             <div class="kpi"><div class="k-lbl">生成 Token / 推理耗时</div><div class="k-val" id="kpiGen">--</div></div>
             <div class="kpi"><div class="k-lbl">ADE (离线参考)</div><div class="k-val" id="kpiAde">--</div></div>
             <div class="kpi"><div class="k-lbl">FDE @3s (离线参考)</div><div class="k-val" id="kpiFde">--</div></div>
           </div>
-          <label>Prefill 首步词表 Top-5 概率分布 (151,936 词表)</label>
+          <label>首步结构化输出 Top-5 置信度分布</label>
           <div id="top5Box"></div>
         </section>
 
@@ -672,17 +672,17 @@
             <span>阶段三 · 原始轨迹文本与 <span class="term-tip" data-tip="coord_contract">双坐标系契约校验<i class="term-q">?</i></span></span>
             <span class="stage-tag">STAGE 3 · PARSE</span>
           </div>
-          <label>模型原始自回归文本输出 (69 Tokens)</label>
+          <label>规划引擎原始结构化输出 (69 Tokens)</label>
           <pre class="codebox" id="rawOutputBox" style="max-height:74px;">等待推理...</pre>
-          <label>解析后车体局部系 (forward, left) vs 官方评测轴 (-left, forward)</label>
+          <label>解析后车体局部系 (forward, left) vs 标准评测轴 (-left, forward)</label>
           <pre class="codebox" id="wpBox" style="max-height:115px;">等待推理...</pre>
         </section>
       </div>
 
       <section class="card hidden" id="compareCard">
         <div class="card-title">
-          <span>P4 视觉接地因果对照结果 (原图 none vs 跨场景换图 swap #172)</span>
-          <span class="stage-tag" style="color:var(--violet);border-color:rgba(167,139,250,0.4);">VISUAL GROUNDING</span>
+          <span>双版本引擎视觉因果鲁棒性对照结果 (原图 none vs 跨场景换图 swap #172)</span>
+          <span class="stage-tag" style="color:var(--violet);border-color:rgba(167,139,250,0.4);">VISUAL SENSITIVITY</span>
         </div>
         <div id="compareBody"></div>
       </section>
@@ -727,7 +727,7 @@
                 <thead>
                   <tr>
                     <th>t (s)</th>
-                    <th>VLA参考 (fwd,left)</th>
+                    <th>规划参考 (fwd,left)</th>
                     <th>MPC跟踪 (fwd,left)</th>
                     <th>v (m/s)</th>
                     <th>a (m/s²)</th>
@@ -832,7 +832,7 @@
         <!-- Transport Controls -->
         <div class="bev-legend" style="margin-top:8px;">
           <span class="leg-item term-tip" data-tip="corridor"><i class="leg-dot" style="background:rgba(56,189,248,0.55);height:8px;"></i> 1.8m 车身通行走廊 (3D 路面投影)<i class="term-q">?</i></span>
-          <span class="leg-item term-tip" data-tip="spline"><i class="leg-dot" style="background:#38bdf8;"></i> VLA 规划路点 + 20Hz 三次样条<i class="term-q">?</i></span>
+          <span class="leg-item term-tip" data-tip="spline"><i class="leg-dot" style="background:#38bdf8;"></i> 端到端规划路点 + 20Hz 三次样条<i class="term-q">?</i></span>
           <span class="leg-item term-tip" data-tip="mpc"><i class="leg-dot" style="background:#34d399;"></i> 车辆运动学 MPC 跟踪轨迹<i class="term-q">?</i></span>
           <span class="leg-item term-tip" data-tip="pure_pursuit"><i class="leg-dot" style="background:#fbbf24;"></i> Pure Pursuit 自适应前瞻目标点<i class="term-q">?</i></span>
           <span class="leg-item term-tip" data-tip="gt"><i class="leg-dot" style="background:#fb7185;"></i> 人类真值 GT (仅离线对比)<i class="term-q">?</i></span>
@@ -848,8 +848,8 @@
             <option value="150">3× (6.7Hz 快放)</option>
           </select>
           <select id="vidAdapterSel" style="width:auto;" onchange="reloadCurrentVideo()">
-            <option value="p4">P4 Visual Grounded</option>
-            <option value="fulldata">Fulldata Baseline</option>
+            <option value="p4">规划引擎 v2.0 (视觉增强)</option>
+            <option value="fulldata">规划引擎 v1.0 (基线)</option>
           </select>
           <label style="display:flex;align-items:center;gap:4px;margin:0;cursor:pointer;color:var(--text);">
             <input type="checkbox" id="vidShowGt" checked onchange="renderVideoFrame(vidFrameIdx)" /> GT
@@ -888,6 +888,12 @@
   <script>
     const CAM_ORDER = ["CAM_FRONT_LEFT", "CAM_FRONT", "CAM_FRONT_RIGHT", "CAM_BACK_LEFT", "CAM_BACK", "CAM_BACK_RIGHT"];
     const API_CAM_ORDER = ["CAM_FRONT", "CAM_FRONT_LEFT", "CAM_FRONT_RIGHT", "CAM_BACK", "CAM_BACK_LEFT", "CAM_BACK_RIGHT"];
+    const ENGINE_DISPLAY = {
+      p4: "引擎 v2.0 (视觉增强)",
+      fulldata: "引擎 v1.0 (基线)",
+      base: "通用底座对照",
+    };
+    const engineName = (key) => ENGINE_DISPLAY[key] || "引擎 v2.0";
 
     let activeView = "single";
     let currentMode = "dataset";
@@ -1038,7 +1044,7 @@
       document.getElementById("gpuBadge").textContent = gpu.cuda_available
         ? `${gpu.device_name} · ${Math.round(gpu.vram_allocated_mb)}/${Math.round(gpu.vram_total_mb)} MB`
         : "CPU Mode";
-      document.getElementById("adapterBadge").textContent = `Adapter: ${health.active_adapter || "lazy"}`;
+      document.getElementById("adapterBadge").textContent = `当前: ${engineName(health.active_adapter)}`;
 
       // Render 12 single-frame presets
       const plist = document.getElementById("presetList");
@@ -1062,7 +1068,7 @@
           <div>
             <div class="vt">${v.title}</div>
             <div class="vm">${v.lighting === "night" ? "🌙 夜间 · " : ""}${v.city} · ${v.n_frames}帧 (${v.duration_s}s)</div>
-            <div class="vm" style="color:var(--cyan);">v=${v.speed_min_mps}~${v.speed_max_mps}m/s · P4 ADE ${v.mean_ade.p4 ?? "--"}m</div>
+            <div class="vm" style="color:var(--cyan);">v=${v.speed_min_mps}~${v.speed_max_mps}m/s · 规划 ADE ${v.mean_ade.p4 ?? "--"}m</div>
           </div>
         </button>
       `).join("");
@@ -1080,7 +1086,7 @@
             document.querySelectorAll(".vid-card").forEach((c) => c.classList.toggle("active", c.dataset.vid === d.video.id));
             document.getElementById("vidHeaderTitle").textContent = `${d.video.title} — ${d.video.subtitle}`;
             document.getElementById("vidCityTag").textContent = `${d.video.lighting === "night" ? "🌙 " : ""}${d.video.city}`;
-            document.getElementById("vidModeBadge").textContent = `全量推理回放 (${d.adapter_key})`;
+            document.getElementById("vidModeBadge").textContent = `全量推理回放 · ${engineName(d.adapter_key)}`;
             document.getElementById("vidKpiSafe").textContent = `${d.summary.safety_pass_rate_pct}%`;
             const slider = document.getElementById("vidSlider");
             slider.min = 0; slider.max = d.frames.length - 1; slider.value = ssr.video_frame || 0;
@@ -1139,7 +1145,7 @@
             const cRes = await cResp.json();
             lastResult = cRes;
             renderResult(cRes);
-            setStatus(`已秒开展示样本 #${qIdx} (P4 全量推理 + 3D 路面投影 + MPC/CAN 控车，点击主按钮可实时 GPU 重算)。`);
+            setStatus(`已加载场景 #${qIdx} (${engineName(document.getElementById("adapterSelect").value)} + 3D 走廊投影 + 运动学 MPC/CAN 控车)。`);
           }
         }
       }
@@ -1174,7 +1180,7 @@
     async function runInference() {
       const btn = document.getElementById("runBtn");
       btn.disabled = true;
-      setStatus("正在 RTX 3090 上执行 Qwen2-VL-2B + LoRA 推理、3D 路面投影与 MPC 解算...");
+      setStatus("正在 GPU 上执行端到端规划推理、3D 走廊投影与运动学 MPC 控车解算...");
       try {
         const adapter = document.getElementById("adapterSelect").value;
         const ablation = document.getElementById("ablationSelect").value;
@@ -1254,7 +1260,7 @@
       if (gpu.cuda_available) {
         document.getElementById("gpuBadge").textContent = `${gpu.device_name} · ${Math.round(gpu.vram_allocated_mb)}/${Math.round(gpu.vram_total_mb)} MB`;
       }
-      document.getElementById("adapterBadge").textContent = `Adapter: ${res.meta.adapter_key} (${res.meta.ablation})`;
+      document.getElementById("adapterBadge").textContent = `当前: ${engineName(res.meta.adapter_key)} (${res.meta.ablation})`;
       document.getElementById("latencyBadge").textContent = `推理 ${res.meta.inference_ms}ms · 控制 ${res.meta.control_ms}ms`;
 
       const s1 = res.stage1_input;
@@ -1296,7 +1302,7 @@
 
       // Stage 3 Canvases (BEV + CAM_FRONT 3D carpet)
       document.getElementById("bevMetaTag").textContent = `MPC误差 ${s4.mpc.mean_track_err_m}m · Ld=${s4.pure_pursuit.lookahead_dist_m}m`;
-      document.getElementById("camProjMetaTag").textContent = s4.cam_front_proj?.calibrated ? "真实标定 K/R/t 投影" : "标准 nuScenes 标定投影";
+      document.getElementById("camProjMetaTag").textContent = s4.cam_front_proj?.calibrated ? "真实标定 K/R/t 投影" : "标准车载标定投影";
 
       drawBevCanvas(
         document.getElementById("bevCanvas"),
@@ -1308,7 +1314,7 @@
       const frontUrl = getSingleFrontImgUrl(res);
       const hudInfo = {
         line1: `v0=${s1.kinematics.speed_kmh.toFixed(1)} km/h · δ_sw=${s4.can_packet.steer_wheel_angle_deg >= 0 ? "+" : ""}${s4.can_packet.steer_wheel_angle_deg.toFixed(1)}°`,
-        line2: (showGt && s3.offline_eval) ? `ADE=${s3.offline_eval.ade_m.toFixed(3)}m · FDE=${s3.offline_eval.fde_m.toFixed(3)}m` : `Adapter=${res.meta.adapter_key} (${res.meta.ablation})`,
+        line2: (showGt && s3.offline_eval) ? `ADE=${s3.offline_eval.ade_m.toFixed(3)}m · FDE=${s3.offline_eval.fde_m.toFixed(3)}m` : `${engineName(res.meta.adapter_key)} (${res.meta.ablation})`,
         safe: s4.can_packet.safety_envelope_pass,
         blackout: res.meta.ablation === "black",
       };
@@ -1534,7 +1540,7 @@
             ctx.setLineDash([]);
           }
 
-          // 3. VLA Spline Centerline
+          // 3. Spline Centerline
           if (proj.spline_center_px && proj.spline_center_px.length >= 2) {
             ctx.strokeStyle = "#38bdf8";
             ctx.lineWidth = 3.6;
@@ -1633,7 +1639,7 @@
       const btn = document.getElementById("compareBtn");
       btn.disabled = true;
       const idx = Number(document.getElementById("sampleIndex").value);
-      setStatus(`正在对样本 #${idx} 运行 Fulldata vs P4 原图/换图(swap) 视觉接地对照...`);
+      setStatus(`正在对场景 #${idx} 运行 v1.0 vs v2.0 原图/换图(swap) 视觉灵敏度对照...`);
       try {
         const resp = await fetch("/api/compare_grounding", {
           method: "POST",
@@ -1650,16 +1656,16 @@
         document.getElementById("compareCard").classList.remove("hidden");
         document.getElementById("compareBody").innerHTML = `
           <div class="kpi-grid">
-            <div class="kpi"><div class="k-lbl">Fulldata 换图平均偏移</div><div class="k-val" style="color:var(--amber);">${f.delta_swap_mean_m.toFixed(4)} m</div></div>
-            <div class="kpi"><div class="k-lbl">P4 视觉接地 换图平均偏移</div><div class="k-val" style="color:var(--emerald);">${p.delta_swap_mean_m.toFixed(4)} m</div></div>
+            <div class="kpi"><div class="k-lbl">引擎 v1.0 换图平均偏移</div><div class="k-val" style="color:var(--amber);">${f.delta_swap_mean_m.toFixed(4)} m</div></div>
+            <div class="kpi"><div class="k-lbl">引擎 v2.0 (视觉增强) 换图平均偏移</div><div class="k-val" style="color:var(--emerald);">${p.delta_swap_mean_m.toFixed(4)} m</div></div>
             <div class="kpi"><div class="k-lbl">视觉灵敏度提升倍数</div><div class="k-val" style="color:var(--cyan);">${data.sensitivity_gain_x}×</div></div>
           </div>
-          <pre class="codebox" style="max-height:170px;">Fulldata [none]: ${f.none.raw_text}
-Fulldata [swap]: ${f.swap.raw_text}
-P4 Grounded [none]: ${p.none.raw_text}
-P4 Grounded [swap]: ${p.swap.raw_text}</pre>
+          <pre class="codebox" style="max-height:170px;">引擎 v1.0 [原图]: ${f.none.raw_text}
+引擎 v1.0 [换图]: ${f.swap.raw_text}
+引擎 v2.0 [原图]: ${p.none.raw_text}
+引擎 v2.0 [换图]: ${p.swap.raw_text}</pre>
         `;
-        setStatus(`视觉接地对照完成：P4 换图灵敏度为 Fulldata 的 ${data.sensitivity_gain_x} 倍`);
+        setStatus(`视觉灵敏度对照完成：引擎 v2.0 换图灵敏度为 v1.0 基线的 ${data.sensitivity_gain_x} 倍`);
       } catch (e) {
         setStatus("对比异常: " + e.message, true);
       } finally {
@@ -1675,7 +1681,7 @@ P4 Grounded [swap]: ${p.swap.raw_text}</pre>
         c.classList.toggle("active", c.dataset.vid === videoId);
       });
       const adapter = document.getElementById("vidAdapterSel").value;
-      setVidStatus(`正在加载连续视频序列 ${videoId} (${adapter}) 的全部帧推理、3D 投影与 MPC 控车数据...`);
+      setVidStatus(`正在加载连续视频序列 ${videoId} (${engineName(adapter)}) 的全部帧规划、3D 投影与 MPC 控车数据...`);
       try {
         const resp = await fetch(`/api/video/${videoId}?adapter=${adapter}`);
         const data = await resp.json();
@@ -1688,7 +1694,7 @@ P4 Grounded [swap]: ${p.swap.raw_text}</pre>
 
         document.getElementById("vidHeaderTitle").textContent = `${data.video.title} — ${data.video.subtitle}`;
         document.getElementById("vidCityTag").textContent = `${data.video.lighting === "night" ? "🌙 " : ""}${data.video.city}`;
-        document.getElementById("vidModeBadge").textContent = `全量推理回放 (${data.adapter_key})`;
+        document.getElementById("vidModeBadge").textContent = `全量推理回放 · ${engineName(data.adapter_key)}`;
         document.getElementById("vidKpiSafe").textContent = `${data.summary.safety_pass_rate_pct}%`;
 
         const slider = document.getElementById("vidSlider");
@@ -1730,7 +1736,7 @@ P4 Grounded [swap]: ${p.swap.raw_text}</pre>
 
       const hud = {
         line1: `Frame ${fr.frame_no}/${frames.length} · ${fr.kinematics.speed_kmh.toFixed(1)} km/h · δ_sw=${can.steer_wheel_angle_deg >= 0 ? "+" : ""}${can.steer_wheel_angle_deg.toFixed(1)}°`,
-        line2: `ADE=${fr.ade_m !== null ? fr.ade_m.toFixed(3) : "--"}m · ${fr.live_gpu ? "⚡ LIVE RTX 3090" : `Precomputed (${currentVideoData.adapter_key})`}`,
+        line2: `ADE=${fr.ade_m !== null ? fr.ade_m.toFixed(3) : "--"}m · ${fr.live_gpu ? "⚡ 实时 GPU 推理" : `离线全量回放 (${engineName(currentVideoData.adapter_key)})`}`,
         safe: can.safety_envelope_pass,
       };
       drawCamFrontOverlay(document.getElementById("vidCamCanvas"), fr.camera_urls[0], s4.cam_front_proj, showGt, hud);
@@ -1930,7 +1936,7 @@ P4 Grounded [swap]: ${p.swap.raw_text}</pre>
         }
       }
       stopLiveGpuStream();
-      document.getElementById("vidModeBadge").textContent = `实时 GPU 推理完成 (${adapter})`;
+      document.getElementById("vidModeBadge").textContent = `实时 GPU 推理完成 · ${engineName(adapter)}`;
       setVidStatus("连续视频实时 GPU 逐帧推理完成！");
     }
 
@@ -1947,43 +1953,43 @@ P4 Grounded [swap]: ${p.swap.raw_text}</pre>
         title: "1.8m 车身通行走廊 (3D 路面投影)",
         tag: "AR-HUD 3D→2D",
         desc: "将规划出的未来 3 秒中心线按真实乘用车宽度拓宽为路面通行通道，像 AR 导航光带一样贴合沥青路面投影到前视相机画面，便于一眼判断车身是否压线、擦碰路沿或侵入障碍物。",
-        tech: "沿 20Hz 轨迹切线法向左右各偏移 ±0.88m（总宽 ~1.8m，z=0 地面），经 nuScenes 真实相机内参 K 与外参 R/t 透视投影，并裁剪近平面 z_cam ≥ 1.6m。"
+        tech: "沿 20Hz 轨迹切线法向左右各偏移 ±0.88m（总宽 ~1.8m，z=0 地面），经车载相机真实标定内参 K 与外参 R/t 透视投影，并裁剪近平面 z_cam ≥ 1.6m。"
       },
       spline: {
-        title: "VLA 规划路点 + 20Hz 三次样条",
+        title: "端到端规划路点 + 20Hz 三次样条",
         tag: "2Hz → 20Hz",
-        desc: "多模态大模型直接输出的只是 6 个相隔 0.5 秒的稀疏坐标点（2Hz）。为了给下游转向控制器提供连续平滑的曲率输入，算法将其加密插值为每秒 20 个点的光滑参考曲线。",
+        desc: "多模态规划引擎直接输出未来 3 秒的 6 个稀疏坐标点（每 0.5s 一点，2Hz）。为了给下游转向控制器提供连续平滑的曲率输入，算法将其加密插值为每秒 20 个点的光滑参考曲线。",
         tech: "补齐当前车体原点 (0,0) 共 7 个时间节点 [0.0..3.0s]，经自然边界三次样条 CubicSpline 插值至 dt=0.05s（61 点），同步求导得连续切向速度与航向角。"
       },
       mpc: {
         title: "车辆运动学 MPC 跟踪轨迹",
         tag: "纵横联合最优控制",
-        desc: "大模型输出的几何坐标未必满足车辆机械转向极限与轮胎抓地力约束。MPC（模型预测控制）在考虑车体运动学与物理红线的前提下，滚动求解出车辆真正能平稳开出来的最优控制轨迹。",
+        desc: "端到端规划输出的几何坐标未必满足车辆机械转向极限与轮胎抓地力约束。MPC（模型预测控制）在考虑车体运动学与物理红线的前提下，滚动求解出车辆真正能平稳开出来的最优控制轨迹。",
         tech: "底层采用等效二自由度阿克曼单轨运动学方程（轴距 2.588m），L-BFGS-B 联合优化 6 步加速度 a∈[-5,+3]m/s² 与前轮转角 δ∈[-35°,+35°]，典型跟踪误差仅 2~4 mm。"
       },
       pure_pursuit: {
         title: "Pure Pursuit 自适应前瞻目标点",
         tag: "几何前瞻追踪",
-        desc: "模拟老司机“低速看近、高速看远”的驾驶直觉：按当前车速在 20Hz 参考曲线上动态挑出一个前方瞄准点，直接由圆弧几何算出瞬时前轮转向角。",
+        desc: "模拟优秀驾驶员“低速看近、高速看远”的操控特性：按当前车速在 20Hz 参考曲线上动态挑出一个前方瞄准点，直接由圆弧几何算出瞬时前轮转向角。",
         tech: "自适应前瞻距离 Ld = max(3.0, 0.8·v0)（如 v0=7.63 m/s 时 Ld=6.11m）；曲率 κ = 2·sin(α)/Ld，前轮转角 δ = arctan(κ·L)，乘 15:1 转向比得方向盘转角。"
       },
       gt: {
         title: "人类真值 GT (仅离线对比)",
         tag: "OFFLINE REF ONLY",
-        desc: "nuScenes 数据集中人类驾驶员当时真实驶过的未来 3 秒轨迹。在线推理阶段绝对不会喂给模型，仅用于离线对比展示并核算 ADE / FDE 规划误差。",
+        desc: "实车路采数据中人类驾驶员当时真实驶过的未来 3 秒轨迹。在线推理阶段绝对不会喂给规划引擎，仅用于离线对比展示并核算 ADE / FDE 规划误差。",
         tech: "勾选或取消左侧「离线对比模式」可随时显示/隐藏；ADE 为 6 个时刻平均欧氏误差，FDE 为 t=3.0s 终点误差。"
       },
       prefill_logits: {
-        title: "Prefill 首步词表概率分布",
+        title: "首步输出置信度分布",
         tag: "可解释性探针",
-        desc: "模型并行阅读完全部 6 路图像（1,872 视觉 Token）与动力学文本后，对 151,936 词表打出的第一步 Softmax 概率排行，用于验证 LoRA 适配器是否稳定锁定结构化轨迹格式。",
-        tech: "微调后首步 Token 'Tra'（id=48138）概率通常 >99.9%，解析率 100%；卸掉 LoRA（裸基座）则会发散为自然语言闲聊。"
+        desc: "规划引擎融合全部 6 路视觉输入与自车动力学先验后，在首步解码时对结构化指令前缀的置信度排行，用于验证引擎是否稳定锁定标准轨迹输出协议。",
+        tech: "经领域适配的规划引擎首步格式锁定置信度通常 >99.9%，解析率 100%；未适配的通用底座则会发散为非结构化文本。"
       },
       coord_contract: {
         title: "双坐标系契约校验",
         tag: "防 17 倍轴错配",
-        desc: "模型直出轨迹为车体局部系 (coord0=前向 forward, coord1=左向 left)，直接送入 Pure Pursuit / MPC 控车；对接官方 nuScenes 碰撞评测器时必须转置为 (-left, forward)。",
-        tech: "离线评测若漏做轴转置，官方 L2 误差会被误放大 17 倍（12.36m vs 0.49m）；本平台同时展示两套坐标供核验。"
+        desc: "规划引擎直出轨迹为车体局部系 (coord0=前向 forward, coord1=左向 left)，直接送入 Pure Pursuit / MPC 控车；对接行业标准碰撞评测基准时需转置为 (-left, forward)。",
+        tech: "离线评测若漏做轴转置，碰撞评测误差会被误放大 17 倍（12.36m vs 0.49m）；本平台同时展示两套坐标供核验。"
       },
       friction_circle: {
         title: "0.4g 侧向摩擦圆安全包络",
@@ -2000,20 +2006,20 @@ P4 Grounded [swap]: ${p.swap.raw_text}</pre>
       ablation: {
         title: "受控消融干预 (Ablation)",
         tag: "视觉因果诊断",
-        desc: "保持车速等文本 Hint 不变，仅破坏或替换 6 路相机图像，用来定量检验模型究竟是“真看路况开车”还是“只靠车速文字盲猜”。",
-        tech: "swap 将 6 路图替换为 #172 真实街景（保持像素分布不变，仅改语义）；black 为全黑；drop_hints 删除车速与车辆状态行。"
+        desc: "保持车速等自车运动先验不变，仅破坏或替换 6 路相机图像，用来定量检验规划引擎究竟是“真看路况决策”还是“仅靠车速惯性外推”。",
+        tech: "swap 将 6 路图替换为 #172 真实街景（保持像素分布不变，仅改语义）；black 为全黑；drop_hints 删除车速与车辆状态先验。"
       },
       btn_infer: {
         title: "执行端到端推理与控车（单次闭环）",
         tag: "POST /api/infer · ~6.8s",
-        desc: "使用当前选中的 1 个适配器 + 当前 1 组图像/消融条件（或您微调后的车速/上传的 6 图），在 RTX 3090 上运行 1 次完整四阶段闭环，刷新整个驾驶舱。",
-        tech: "若切换了适配器会自动热加载并 merge_and_unload（额外 ~2s），随后完成 69-token 解码、3D 投影与 MPC 求解。"
+        desc: "使用当前选中的 1 个引擎版本 + 当前 1 组图像/消融条件（或您微调后的车速/上传的 6 图），在 GPU 上运行 1 次完整四阶段闭环，刷新整个驾驶舱。",
+        tech: "若切换了引擎版本会自动完成权重热加载（额外 ~2s），随后完成结构化轨迹解码、3D 走廊投影与 MPC 求解。"
       },
       btn_compare: {
-        title: "一键实测 P4 vs Fulldata 换图灵敏度",
+        title: "一键实测 v2.0 vs v1.0 视觉灵敏度对照",
         tag: "POST /api/compare_grounding · ~35s",
-        desc: "项目 4 视觉接地核心因果对照实验：对当前样本自动切换两个模型并分别跑原图 (none) 与跨场景换图 (swap #172)，共执行 4 轮 GPU 推理。",
-        tech: "量化输出 Fulldata 与 P4 的换图平均轨迹偏移 Δ_swap 及灵敏度提升倍数（样本 #35 实测 0.015m vs 0.263m，提升 17.51×）。"
+        desc: "视觉因果鲁棒性核心对照实验：对当前场景自动切换两代引擎并分别跑原图 (none) 与跨场景换图 (swap #172)，共执行 4 轮 GPU 推理。",
+        tech: "量化输出 v1.0 基线版与 v2.0 视觉增强版的换图平均轨迹偏移 Δ_swap 及灵敏度提升倍数（典型弯道 #35 实测 0.015m vs 0.263m，提升 17.51×）。"
       }
     };
 

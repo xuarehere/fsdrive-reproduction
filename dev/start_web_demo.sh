@@ -36,7 +36,7 @@ print_urls() {
   local ip
   ip="$(get_lan_ip)"
   echo "================================================================"
-  echo "FSDrive 端到端推理与控车展示台已运行 (Adapter: ${ADAPTER}, Port: ${PORT})"
+  echo "驭境 · DriveScape Studio 已运行 (Engine: ${ADAPTER}, Port: ${PORT})"
   echo "  本机浏览器访问 : http://127.0.0.1:${PORT}"
   echo "  同局域网工作站 : http://${ip}:${PORT}"
   echo "  跨网段 SSH 隧道: ssh -N -L ${PORT}:127.0.0.1:${PORT} ${USER}@${ip}"
