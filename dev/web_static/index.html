@@ -409,6 +409,76 @@
     .upload-item input { width: 155px; font-size: 10px; color: var(--muted); }
     .hidden { display: none !important; }
     .status-line { margin-top: 8px; font-size: 11px; font-family: var(--mono); color: var(--cyan); min-height: 16px; }
+
+    /* Interactive Glossary Hover Tooltip */
+    .term-tip {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      cursor: help;
+      border-bottom: 1px dashed rgba(56, 189, 248, 0.55);
+      padding-bottom: 1px;
+      transition: color 0.15s, border-color 0.15s;
+    }
+    .term-tip:hover { color: #f8fafc; border-bottom-color: var(--cyan); }
+    .term-q {
+      display: inline-flex; align-items: center; justify-content: center;
+      width: 13px; height: 13px; border-radius: 50%;
+      background: rgba(56, 189, 248, 0.16);
+      border: 1px solid rgba(56, 189, 248, 0.45);
+      color: var(--cyan);
+      font-size: 9px; font-family: var(--mono); font-weight: 700;
+      line-height: 1; flex-shrink: 0;
+    }
+    .tip-hint-bar {
+      text-align: center;
+      font-size: 11px;
+      color: var(--muted);
+      margin-top: 5px;
+    }
+    .btn-diff-box {
+      margin-top: 8px;
+      padding: 8px 10px;
+      border-radius: 8px;
+      background: #081020;
+      border: 1px solid var(--border);
+      font-size: 11px;
+      color: var(--muted);
+      line-height: 1.5;
+    }
+    .btn-diff-box b { color: var(--text); }
+    #termPopover {
+      position: fixed;
+      z-index: 9999;
+      max-width: 340px;
+      padding: 11px 13px;
+      border-radius: 10px;
+      background: rgba(10, 17, 34, 0.97);
+      border: 1px solid rgba(56, 189, 248, 0.55);
+      box-shadow: 0 14px 36px rgba(0, 0, 0, 0.6);
+      backdrop-filter: blur(10px);
+      color: var(--text);
+      font-size: 12px;
+      line-height: 1.55;
+      pointer-events: none;
+      opacity: 0;
+      transform: translateY(4px);
+      transition: opacity 0.12s ease, transform 0.12s ease;
+    }
+    #termPopover.show { opacity: 1; transform: translateY(0); }
+    #termPopover .tp-title {
+      font-weight: 700; color: var(--cyan); font-size: 12px;
+      margin-bottom: 4px; display: flex; align-items: center; justify-content: space-between;
+    }
+    #termPopover .tp-tag {
+      font-family: var(--mono); font-size: 9px; padding: 1px 5px; border-radius: 4px;
+      background: rgba(56, 189, 248, 0.14); color: #7dd3fc;
+    }
+    #termPopover .tp-desc { color: #e2e8f0; margin-bottom: 5px; }
+    #termPopover .tp-tech {
+      font-family: var(--mono); font-size: 10.5px; color: #94a3b8;
+      padding-top: 5px; border-top: 1px solid rgba(148, 163, 184, 0.18);
+    }
   </style>
 </head>
 <body>
@@ -417,7 +487,7 @@
       <div class="brand-dot"></div>
       <div>
         <h1>FSDrive · VLA 端到端自动驾驶推理与连续视频展示台</h1>
-        <div class="sub">Qwen2-VL-2B + LoRA (73.86M) → (6,2) 规划轨迹 → CAM_FRONT 3D平铺投影 + Pure Pursuit / 2D MPC + CAN</div>
+        <div class="sub">Qwen2-VL-2B + LoRA (73.86M) → (6,2) 规划轨迹 → CAM_FRONT 3D 走廊投影 + Pure Pursuit / 运动学 MPC + CAN</div>
       </div>
     </div>
 
@@ -506,7 +576,7 @@
           <option value="base">Qwen2-VL-2B-Instruct (裸基座无 LoRA 对照)</option>
         </select>
 
-        <label>受控消融干预 (Ablation)</label>
+        <label><span class="term-tip" data-tip="ablation">受控消融干预 (Ablation)<i class="term-q">?</i></span></label>
         <select id="ablationSelect" onchange="onAblationChange()">
           <option value="none">none · 原图 + 完整动力学 Hint</option>
           <option value="swap">swap · 跨场景换图 (#172) 检验是否看图</option>
@@ -518,8 +588,12 @@
           <input type="checkbox" id="showGt" checked onchange="redrawSingleVisuals()" /> 离线对比模式：叠加人类真值 GT (绝不喂给模型)
         </label>
 
-        <button class="btn-primary" id="runBtn" onclick="runInference()">执行端到端推理与控车</button>
-        <button class="btn-secondary" id="compareBtn" onclick="runGroundingCompare()">一键实测 P4 vs Fulldata 换图灵敏度</button>
+        <button class="btn-primary" id="runBtn" data-tip="btn_infer" onclick="runInference()">执行端到端推理与控车</button>
+        <button class="btn-secondary" id="compareBtn" data-tip="btn_compare" onclick="runGroundingCompare()">一键实测 P4 vs Fulldata 换图灵敏度</button>
+        <div class="btn-diff-box">
+          <div><b>① 执行端到端推理与控车</b>（~6.8s）：用当前选中的 1 个模型 + 1 个条件跑单次全链路，刷新全驾驶舱与 CAN 帧。</div>
+          <div style="margin-top:3px;"><b>② 一键实测换图灵敏度</b>（~35s）：自动切换双模型在原图/换图下连跑 4 轮推理，量化对比 P4 视觉接地提升倍数。</div>
+        </div>
         <div class="status-line" id="statusLine">准备就绪。</div>
       </section>
     </aside>
@@ -547,7 +621,7 @@
       <!-- Stage 3 Enhanced: BEV + CAM_FRONT 3D Road Carpet Side-by-Side -->
       <section class="card">
         <div class="card-title">
-          <span>阶段三 · BEV 轨迹规划与 Pure Pursuit / MPC 几何跟踪（含 CAM_FRONT 3D 路面轨迹平铺）</span>
+          <span>阶段三 · BEV 轨迹规划与 Pure Pursuit / 运动学 MPC 几何跟踪（含 CAM_FRONT 3D 路面走廊投影）</span>
           <span class="stage-tag">STAGE 3 · BEV + CAM_FRONT</span>
         </div>
         <div class="stage3-visual-grid">
@@ -561,26 +635,27 @@
 
           <div class="canvas-panel">
             <div class="canvas-subhead">
-              <b>CAM_FRONT 前视路面轨迹平铺 (nuScenes 真实内外参 3D→2D 投影)</b>
+              <b>CAM_FRONT 前视路面走廊投影 (nuScenes 真实内外参 3D→2D)</b>
               <span id="camProjMetaTag">1600×900 标定投影</span>
             </div>
             <canvas id="camFrontCanvas" class="viz-canvas" width="960" height="540"></canvas>
           </div>
         </div>
         <div class="bev-legend">
-          <span class="leg-item"><i class="leg-dot" style="background:rgba(56,189,248,0.55);height:8px;"></i> 1.8m 车身路面平铺光带</span>
-          <span class="leg-item"><i class="leg-dot" style="background:#38bdf8;"></i> VLA 预测路点 + 20Hz Spline</span>
-          <span class="leg-item"><i class="leg-dot" style="background:#34d399;"></i> 2D 自行车 MPC 跟踪曲线</span>
-          <span class="leg-item"><i class="leg-dot" style="background:#fbbf24;"></i> Pure Pursuit 前瞻目标点</span>
-          <span class="leg-item"><i class="leg-dot" style="background:#fb7185;"></i> 人类真值 GT (仅离线对比)</span>
+          <span class="leg-item term-tip" data-tip="corridor"><i class="leg-dot" style="background:rgba(56,189,248,0.55);height:8px;"></i> 1.8m 车身通行走廊 (3D 路面投影)<i class="term-q">?</i></span>
+          <span class="leg-item term-tip" data-tip="spline"><i class="leg-dot" style="background:#38bdf8;"></i> VLA 规划路点 + 20Hz 三次样条<i class="term-q">?</i></span>
+          <span class="leg-item term-tip" data-tip="mpc"><i class="leg-dot" style="background:#34d399;"></i> 车辆运动学 MPC 跟踪轨迹<i class="term-q">?</i></span>
+          <span class="leg-item term-tip" data-tip="pure_pursuit"><i class="leg-dot" style="background:#fbbf24;"></i> Pure Pursuit 自适应前瞻目标点<i class="term-q">?</i></span>
+          <span class="leg-item term-tip" data-tip="gt"><i class="leg-dot" style="background:#fb7185;"></i> 人类真值 GT (仅离线对比)<i class="term-q">?</i></span>
         </div>
+        <div class="tip-hint-bar">💡 将鼠标悬停在带虚线的专业术语上，即可查看通俗作用与底层建模参数。</div>
       </section>
 
       <!-- Stage 2 Decode + Grounding Compare -->
       <div class="split-2">
         <section class="card">
           <div class="card-title">
-            <span>阶段二 · VLA 首步 Prefill Logits 与自回归生成剖析</span>
+            <span>阶段二 · VLA <span class="term-tip" data-tip="prefill_logits">首步 Prefill Logits<i class="term-q">?</i></span> 与自回归生成剖析</span>
             <span class="stage-tag">STAGE 2 · VLA DECODE</span>
           </div>
           <div class="kpi-grid">
@@ -594,10 +669,10 @@
 
         <section class="card">
           <div class="card-title">
-            <span>阶段三 · 原始轨迹文本与双坐标系契约校验</span>
+            <span>阶段三 · 原始轨迹文本与 <span class="term-tip" data-tip="coord_contract">双坐标系契约校验<i class="term-q">?</i></span></span>
             <span class="stage-tag">STAGE 3 · PARSE</span>
           </div>
-          <label>模型原始文本输出 (69 步自回归接龙)</label>
+          <label>模型原始自回归文本输出 (69 Tokens)</label>
           <pre class="codebox" id="rawOutputBox" style="max-height:74px;">等待推理...</pre>
           <label>解析后车体局部系 (forward, left) vs 官方评测轴 (-left, forward)</label>
           <pre class="codebox" id="wpBox" style="max-height:115px;">等待推理...</pre>
@@ -615,7 +690,7 @@
       <!-- Stage 4 -->
       <section class="card">
         <div class="card-title">
-          <span>阶段四 · 工业底盘电控闭环 (CubicSpline → Pure Pursuit → 2D 自行车 MPC → CAN)</span>
+          <span>阶段四 · 工业底盘电控闭环 (CubicSpline → Pure Pursuit → <span class="term-tip" data-tip="mpc">纵横联合运动学 MPC<i class="term-q">?</i></span> → <span class="term-tip" data-tip="can_frame">CAN<i class="term-q">?</i></span>)</span>
           <span class="stage-tag">STAGE 4 · CHASSIS CONTROL</span>
         </div>
         <div class="cockpit-grid">
@@ -640,7 +715,7 @@
               <div class="meter-track"><div class="meter-fill" id="brkBar" style="width:0%;background:var(--rose);"></div></div>
             </div>
             <div class="meter-row">
-              <div class="meter-head"><span>横向加速度 |a_lat| / 0.4g</span><span id="latVal">0.00 / 3.92</span></div>
+              <div class="meter-head"><span class="term-tip" data-tip="friction_circle">横向加速度 |a_lat| / 0.4g<i class="term-q">?</i></span><span id="latVal">0.00 / 3.92</span></div>
               <div class="meter-track"><div class="meter-fill" id="latBar" style="width:0%;background:var(--amber);"></div></div>
             </div>
             <div style="margin-top:10px;" id="safetyBadge"><span class="pill">安全包络待检验</span></div>
@@ -708,7 +783,7 @@
         <div class="video-stage-grid">
           <div class="canvas-panel">
             <div class="canvas-subhead">
-              <b>CAM_FRONT 连续视频 · 3D 路面轨迹平铺</b>
+              <b>CAM_FRONT 连续视频 · 3D 路面走廊投影</b>
               <span id="vidCamHud">--</span>
             </div>
             <canvas id="vidCamCanvas" class="viz-canvas" width="960" height="540"></canvas>
@@ -716,7 +791,7 @@
 
           <div class="canvas-panel">
             <div class="canvas-subhead">
-              <b>同步 BEV 规划与 MPC 跟踪</b>
+              <b>同步 BEV 规划与运动学 MPC 跟踪</b>
               <span id="vidBevHud">--</span>
             </div>
             <canvas id="vidBevCanvas" class="viz-canvas" width="460" height="420"></canvas>
@@ -755,6 +830,13 @@
         </div>
 
         <!-- Transport Controls -->
+        <div class="bev-legend" style="margin-top:8px;">
+          <span class="leg-item term-tip" data-tip="corridor"><i class="leg-dot" style="background:rgba(56,189,248,0.55);height:8px;"></i> 1.8m 车身通行走廊 (3D 路面投影)<i class="term-q">?</i></span>
+          <span class="leg-item term-tip" data-tip="spline"><i class="leg-dot" style="background:#38bdf8;"></i> VLA 规划路点 + 20Hz 三次样条<i class="term-q">?</i></span>
+          <span class="leg-item term-tip" data-tip="mpc"><i class="leg-dot" style="background:#34d399;"></i> 车辆运动学 MPC 跟踪轨迹<i class="term-q">?</i></span>
+          <span class="leg-item term-tip" data-tip="pure_pursuit"><i class="leg-dot" style="background:#fbbf24;"></i> Pure Pursuit 自适应前瞻目标点<i class="term-q">?</i></span>
+          <span class="leg-item term-tip" data-tip="gt"><i class="leg-dot" style="background:#fb7185;"></i> 人类真值 GT (仅离线对比)<i class="term-q">?</i></span>
+        </div>
         <div class="transport-bar">
           <button class="btn-sm primary" id="vidPlayBtn" onclick="toggleVideoPlay()">▶ 播放</button>
           <button class="btn-sm" onclick="stepVideoFrame(-1)">◀ 上帧</button>
@@ -1859,7 +1941,127 @@ P4 Grounded [swap]: ${p.swap.raw_text}</pre>
       loadSample(fr.val_idx, true);
     }
 
+    // ==================== INTERACTIVE GLOSSARY HOVER POPOVER ====================
+    const TERM_GLOSSARY = {
+      corridor: {
+        title: "1.8m 车身通行走廊 (3D 路面投影)",
+        tag: "AR-HUD 3D→2D",
+        desc: "将规划出的未来 3 秒中心线按真实乘用车宽度拓宽为路面通行通道，像 AR 导航光带一样贴合沥青路面投影到前视相机画面，便于一眼判断车身是否压线、擦碰路沿或侵入障碍物。",
+        tech: "沿 20Hz 轨迹切线法向左右各偏移 ±0.88m（总宽 ~1.8m，z=0 地面），经 nuScenes 真实相机内参 K 与外参 R/t 透视投影，并裁剪近平面 z_cam ≥ 1.6m。"
+      },
+      spline: {
+        title: "VLA 规划路点 + 20Hz 三次样条",
+        tag: "2Hz → 20Hz",
+        desc: "多模态大模型直接输出的只是 6 个相隔 0.5 秒的稀疏坐标点（2Hz）。为了给下游转向控制器提供连续平滑的曲率输入，算法将其加密插值为每秒 20 个点的光滑参考曲线。",
+        tech: "补齐当前车体原点 (0,0) 共 7 个时间节点 [0.0..3.0s]，经自然边界三次样条 CubicSpline 插值至 dt=0.05s（61 点），同步求导得连续切向速度与航向角。"
+      },
+      mpc: {
+        title: "车辆运动学 MPC 跟踪轨迹",
+        tag: "纵横联合最优控制",
+        desc: "大模型输出的几何坐标未必满足车辆机械转向极限与轮胎抓地力约束。MPC（模型预测控制）在考虑车体运动学与物理红线的前提下，滚动求解出车辆真正能平稳开出来的最优控制轨迹。",
+        tech: "底层采用等效二自由度阿克曼单轨运动学方程（轴距 2.588m），L-BFGS-B 联合优化 6 步加速度 a∈[-5,+3]m/s² 与前轮转角 δ∈[-35°,+35°]，典型跟踪误差仅 2~4 mm。"
+      },
+      pure_pursuit: {
+        title: "Pure Pursuit 自适应前瞻目标点",
+        tag: "几何前瞻追踪",
+        desc: "模拟老司机“低速看近、高速看远”的驾驶直觉：按当前车速在 20Hz 参考曲线上动态挑出一个前方瞄准点，直接由圆弧几何算出瞬时前轮转向角。",
+        tech: "自适应前瞻距离 Ld = max(3.0, 0.8·v0)（如 v0=7.63 m/s 时 Ld=6.11m）；曲率 κ = 2·sin(α)/Ld，前轮转角 δ = arctan(κ·L)，乘 15:1 转向比得方向盘转角。"
+      },
+      gt: {
+        title: "人类真值 GT (仅离线对比)",
+        tag: "OFFLINE REF ONLY",
+        desc: "nuScenes 数据集中人类驾驶员当时真实驶过的未来 3 秒轨迹。在线推理阶段绝对不会喂给模型，仅用于离线对比展示并核算 ADE / FDE 规划误差。",
+        tech: "勾选或取消左侧「离线对比模式」可随时显示/隐藏；ADE 为 6 个时刻平均欧氏误差，FDE 为 t=3.0s 终点误差。"
+      },
+      prefill_logits: {
+        title: "Prefill 首步词表概率分布",
+        tag: "可解释性探针",
+        desc: "模型并行阅读完全部 6 路图像（1,872 视觉 Token）与动力学文本后，对 151,936 词表打出的第一步 Softmax 概率排行，用于验证 LoRA 适配器是否稳定锁定结构化轨迹格式。",
+        tech: "微调后首步 Token 'Tra'（id=48138）概率通常 >99.9%，解析率 100%；卸掉 LoRA（裸基座）则会发散为自然语言闲聊。"
+      },
+      coord_contract: {
+        title: "双坐标系契约校验",
+        tag: "防 17 倍轴错配",
+        desc: "模型直出轨迹为车体局部系 (coord0=前向 forward, coord1=左向 left)，直接送入 Pure Pursuit / MPC 控车；对接官方 nuScenes 碰撞评测器时必须转置为 (-left, forward)。",
+        tech: "离线评测若漏做轴转置，官方 L2 误差会被误放大 17 倍（12.36m vs 0.49m）；本平台同时展示两套坐标供核验。"
+      },
+      friction_circle: {
+        title: "0.4g 侧向摩擦圆安全包络",
+        tag: "防侧滑红线",
+        desc: "车辆过弯产生的侧向离心加速度一旦超过干燥柏油路面轮胎附着舒适/安全极限（0.4g ≈ 3.92 m/s²），极易发生推头或甩尾失控。",
+        tech: "按 a_lat = v²·tan(δ)/L 逐时刻校验未来 3 秒全部 6 步，全部满足 |a_lat| ≤ 3.92 m/s² 且 a ∈ [-5, +3] m/s² 方可标记 SAFE PASS。"
+      },
+      can_frame: {
+        title: "底盘 CAN 总线控制帧",
+        tag: "执行器接口",
+        desc: "取 MPC 滚动优化解出的首帧（t=0）方向盘转角、油门踏板开度百分比、刹车压力百分比及安全包络标志，封装为可直接对接线控底盘的标准化控制报文。",
+        tech: "方向盘转角 = 前轮转角 δ × 15:1 传动比；正向加速度映射 throttle_pedal_pct，负向减速度映射 brake_pressure_pct。"
+      },
+      ablation: {
+        title: "受控消融干预 (Ablation)",
+        tag: "视觉因果诊断",
+        desc: "保持车速等文本 Hint 不变，仅破坏或替换 6 路相机图像，用来定量检验模型究竟是“真看路况开车”还是“只靠车速文字盲猜”。",
+        tech: "swap 将 6 路图替换为 #172 真实街景（保持像素分布不变，仅改语义）；black 为全黑；drop_hints 删除车速与车辆状态行。"
+      },
+      btn_infer: {
+        title: "执行端到端推理与控车（单次闭环）",
+        tag: "POST /api/infer · ~6.8s",
+        desc: "使用当前选中的 1 个适配器 + 当前 1 组图像/消融条件（或您微调后的车速/上传的 6 图），在 RTX 3090 上运行 1 次完整四阶段闭环，刷新整个驾驶舱。",
+        tech: "若切换了适配器会自动热加载并 merge_and_unload（额外 ~2s），随后完成 69-token 解码、3D 投影与 MPC 求解。"
+      },
+      btn_compare: {
+        title: "一键实测 P4 vs Fulldata 换图灵敏度",
+        tag: "POST /api/compare_grounding · ~35s",
+        desc: "项目 4 视觉接地核心因果对照实验：对当前样本自动切换两个模型并分别跑原图 (none) 与跨场景换图 (swap #172)，共执行 4 轮 GPU 推理。",
+        tech: "量化输出 Fulldata 与 P4 的换图平均轨迹偏移 Δ_swap 及灵敏度提升倍数（样本 #35 实测 0.015m vs 0.263m，提升 17.51×）。"
+      }
+    };
+
+    function initGlossaryTooltips() {
+      const pop = document.getElementById("termPopover");
+      let activeEl = null;
+
+      function positionPopover(target) {
+        const rect = target.getBoundingClientRect();
+        const pw = pop.offsetWidth || 320;
+        const ph = pop.offsetHeight || 120;
+        let left = rect.left + rect.width / 2 - pw / 2;
+        left = Math.max(12, Math.min(window.innerWidth - pw - 12, left));
+        let top = rect.top - ph - 10;
+        if (top < 12) top = rect.bottom + 10;
+        pop.style.left = `${left}px`;
+        pop.style.top = `${top}px`;
+      }
+
+      document.addEventListener("mouseover", (ev) => {
+        const el = ev.target.closest("[data-tip]");
+        if (!el) return;
+        const info = TERM_GLOSSARY[el.dataset.tip];
+        if (!info) return;
+        activeEl = el;
+        pop.innerHTML = `
+          <div class="tp-title"><span>${info.title}</span><span class="tp-tag">${info.tag}</span></div>
+          <div class="tp-desc">${info.desc}</div>
+          <div class="tp-tech">${info.tech}</div>
+        `;
+        pop.classList.add("show");
+        positionPopover(el);
+      });
+
+      document.addEventListener("mouseout", (ev) => {
+        if (!activeEl) return;
+        const rel = ev.relatedTarget;
+        if (rel && activeEl.contains(rel)) return;
+        if (ev.target.closest("[data-tip]") === activeEl) {
+          activeEl = null;
+          pop.classList.remove("show");
+        }
+      });
+    }
+
+    initGlossaryTooltips();
     initApp();
   </script>
+  <div id="termPopover" role="tooltip"></div>
 </body>
 </html>

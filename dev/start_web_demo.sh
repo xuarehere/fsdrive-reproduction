@@ -56,9 +56,15 @@ case "${cmd}" in
       exit 0
     fi
     echo "[start] 正在后台启动 FSDrive HTTP 展示服务 (首次加载约需 8~10 秒)..."
-    nohup "${PYTHON_BIN}" "${REPO_ROOT}/dev/web_demo_server.py" \
-      --host "${HOST}" --port "${PORT}" --adapter "${ADAPTER}" \
-      > "${LOG_FILE}" 2>&1 &
+    if command -v setsid >/dev/null 2>&1; then
+      setsid nohup "${PYTHON_BIN}" "${REPO_ROOT}/dev/web_demo_server.py" \
+        --host "${HOST}" --port "${PORT}" --adapter "${ADAPTER}" \
+        > "${LOG_FILE}" 2>&1 < /dev/null &
+    else
+      nohup "${PYTHON_BIN}" "${REPO_ROOT}/dev/web_demo_server.py" \
+        --host "${HOST}" --port "${PORT}" --adapter "${ADAPTER}" \
+        > "${LOG_FILE}" 2>&1 < /dev/null &
+    fi
     new_pid=$!
     echo "${new_pid}" > "${PID_FILE}"
 

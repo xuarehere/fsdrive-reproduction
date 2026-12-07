@@ -826,6 +826,64 @@ def create_app(val_path: str, image_root: str, default_adapter: str, lazy: bool)
     return app
 
 
+class _SafeStream:
+    """防 PTY 断开触发 EIO ([Errno 5]) 的安全流包装器，异常时自动降级到日志文件。"""
+
+    def __init__(self, wrapped, fallback_path: str):
+        self._wrapped = wrapped
+        self._fallback_path = fallback_path
+        self._broken = False
+
+    def _write_fallback(self, data: str) -> None:
+        try:
+            with open(self._fallback_path, "a", encoding="utf-8") as f:
+                f.write(data)
+        except OSError:
+            pass
+
+    def write(self, data: str) -> int:
+        if not data:
+            return 0
+        if self._broken:
+            self._write_fallback(data)
+            return len(data)
+        try:
+            return self._wrapped.write(data)
+        except OSError:
+            self._broken = True
+            self._write_fallback(data)
+            return len(data)
+
+    def flush(self) -> None:
+        if self._broken:
+            return
+        try:
+            self._wrapped.flush()
+        except OSError:
+            self._broken = True
+
+    def isatty(self) -> bool:
+        return False
+
+    def __getattr__(self, name: str):
+        return getattr(self._wrapped, name)
+
+
+def _install_safe_stdio(port: int) -> None:
+    """禁用 tqdm 终端进度条并用 EIO 安全流保护 stdout/stderr，防止后台断开终端打断推理。"""
+    os.environ["TQDM_DISABLE"] = "1"
+    log_path = os.path.join(THIS_DIR, f"web_demo_{port}.log")
+    if not isinstance(sys.stdout, _SafeStream):
+        sys.stdout = _SafeStream(sys.stdout, log_path)
+    if not isinstance(sys.stderr, _SafeStream):
+        sys.stderr = _SafeStream(sys.stderr, log_path)
+    try:
+        from transformers.utils import logging as hf_logging
+        hf_logging.set_verbosity_error()
+    except Exception:
+        pass
+
+
 def main():
     ap = argparse.ArgumentParser(description="FSDrive 交互式端到端 HTTP 展示服务")
     ap.add_argument("--host", default="0.0.0.0")
@@ -836,6 +894,7 @@ def main():
     ap.add_argument("--lazy", action="store_true", help="延迟到首次请求时再加载 GPU 模型")
     args = ap.parse_args()
 
+    _install_safe_stdio(args.port)
     app = create_app(args.val_data, args.image_root, args.adapter, args.lazy)
     print(f"[server] FSDrive Showcase running at http://{args.host}:{args.port} (local: http://127.0.0.1:{args.port})", flush=True)
     web.run_app(app, host=args.host, port=args.port, print=None)

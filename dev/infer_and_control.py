@@ -435,6 +435,13 @@ class FSDriveEndToEndPlanner:
             max_pixels=self.max_pixels,
             min_pixels=self.min_pixels,
         )
+        # 贪心解码模式下清理采样字段，消除 transformers 冗余 UserWarning
+        if getattr(self.model, "generation_config", None) is not None:
+            gc_cfg = self.model.generation_config
+            gc_cfg.do_sample = False
+            gc_cfg.temperature = None
+            gc_cfg.top_p = None
+            gc_cfg.top_k = None
         self.adapter_key = adapter_key
 
     def predict_and_control(
