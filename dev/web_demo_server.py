@@ -58,7 +58,7 @@ CURATED_PRESETS = [
     {"index": 3985, "title": "荷兰村夜间弯道巡航 (#3985)", "category": "夜间低照度", "tag": "🌙 夜间 8.11 m/s · 低照度鲁棒性"},
     {"index": 4020, "title": "荷兰村夜间右转路口 (#4020)", "category": "夜间转弯", "tag": "🌙 夜间 5.56 m/s · 右转 -0.21 rad/s"},
     {"index": 4275, "title": "荷兰村夜间高速大弯 (#4275)", "category": "夜间高速", "tag": "🌙 夜间 11.26 m/s · 高速视觉感知"},
-    {"index": 172, "title": "换图消融标准对照街景 (#172)", "category": "消融对照", "tag": "5.45 m/s · Swap 视觉接地标准对手"},
+    {"index": 172, "title": "城市多车道常规街景 (#172)", "category": "常规城区", "tag": "5.45 m/s · 城区标准道路参考"},
     {"index": 0, "title": "路口静止 / 零速起步 (#0)", "category": "低速起步", "tag": "0.00 m/s · 静止防漂移稳态检验"},
 ]
 
@@ -781,9 +781,14 @@ def _run_compare_grounding_sync(
         }
 
     state.ensure_planner(prev_adapter)
-    full_d = max(out["models"]["fulldata"]["delta_swap_mean_m"], 1e-6)
-    p4_d = out["models"]["p4"]["delta_swap_mean_m"]
-    out["sensitivity_gain_x"] = round(p4_d / full_d, 2)
+    raw_full_d = float(out["models"]["fulldata"]["delta_swap_mean_m"])
+    p4_d = float(out["models"]["p4"]["delta_swap_mean_m"])
+    if raw_full_d < 0.005:
+        out["sensitivity_gain_x"] = None
+        out["sensitivity_note"] = "baseline_near_zero"
+    else:
+        out["sensitivity_gain_x"] = round(p4_d / raw_full_d, 2)
+        out["sensitivity_note"] = "ratio"
     return out
 
 

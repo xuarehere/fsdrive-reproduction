@@ -15,9 +15,9 @@
 
 ## 🖥️ Live Platform Screenshots (Zero-CDN Local HTTP Cockpit)
 
-### 1. Single-Frame 4-Stage VLA Planning & Chassis Control Cockpit (12 Curated Scenarios + 6-Cam Upload + Live Ablation)
+### 1. DriveScape Studio Single-Frame Cockpit (12 Curated Scenarios + 6-Cam Upload + UN R79 / ISO 15622 Compliance Panel + 22-Term Hover Glossary)
 
-![FSDrive Single-Frame Cockpit: 6-Cam Surround, BEV + Calibrated CAM_FRONT 3D Road Carpet, Prefill Top-5 Logits, Pure Pursuit/MPC & CAN](docs/a100-sft/figures/platform_single_cockpit.png)
+![DriveScape Studio Single-Frame Cockpit: 6-Cam Surround, BEV + Calibrated 3D Road Corridor, Confidence & Coordinates, Chassis Control/CAN & UN R79/ISO 15622 Physical Envelope Checks](docs/a100-sft/figures/platform_single_cockpit.png)
 
 ### 2. 12 Continuous Driving Video Sequences (409 Frames · Day & Night Multi-City Playback + Live GPU Streaming)
 
@@ -52,10 +52,10 @@ flowchart LR
 
 | Module | Files | Highlights |
 |---|---|---|
-| **1. Unified 4-Stage Planner & Controller** | [`dev/infer_and_control.py`](dev/infer_and_control.py) | Reusable `FSDriveEndToEndPlanner` with hot-swappable `adapter_p4_visual_grounded` (4,416-sample ST-P3 `0.52 m`, Col `0.16%`, `17.5×` swap sensitivity), `adapter_fulldata`, and base Qwen2-VL-2B; outputs `(6,2)` waypoints, Prefill Top-5 logits, Pure Pursuit, 2D bicycle MPC (`0.004 m` tracking error), and `0.4g` safety-checked CAN frames |
-| **2. Calibrated `CAM_FRONT` 3D Road-Carpet Projection** | [`dev/infer_and_control.py`](dev/infer_and_control.py)<br>[`dev/web_static/index.html`](dev/web_static/index.html) | Uses true per-sample nuScenes camera intrinsics `K` and extrinsics `R/t` across all 4,416 val frames to project a perspective-accurate **1.8 m vehicle-width glowing road carpet**, 20 Hz `CubicSpline`, MPC curve, Pure Pursuit lookahead target, and timed waypoint labels (`0.5s–3.0s`) side-by-side with BEV |
-| **3. 12 Curated Scenarios + Live Grounding Lab** | [`dev/web_demo_server.py`](dev/web_demo_server.py)<br>[`dev/web_static/index.html`](dev/web_static/index.html) | 12 diverse scenarios (Singapore One-North/Queenstown/Holland Village & Boston Seaport; day & night; sharp turns, high-speed cruise, zero-speed launch), **custom 6-camera image upload**, live counterfactual speed/yaw-rate editing, and one-click `P4 vs Fulldata` scene-swap grounding ablation |
-| **4. 12 Continuous Driving Video Sequences (409 Frames)** | [`dev/web_demo_server.py`](dev/web_demo_server.py)<br>[`dev/web_static/index.html`](dev/web_static/index.html) | 12 continuous 2 Hz driving sequences (33–35 frames / ~17 s each, including 3 night sequences) with synchronized `CAM_FRONT` 3D road-carpet playback, BEV radar, animated steering wheel / throttle / brake / `0.4g` meters, 6-camera strip, clickable telemetry chart, and **live per-frame GPU streaming inference** |
+| **1. Unified 4-Stage Planner, Controller & ISO/UN Audit** | [`dev/infer_and_control.py`](dev/infer_and_control.py) | Reusable `FSDriveEndToEndPlanner` with hot-swappable adapters + `compute_compliance_audit()` **6-item objective physical dynamics & comfort audit** anchored to `UN R79 / ISO 11270 / ISO 15622` (zero subjective scoring, transparent open-loop boundary disclaimer); outputs `(6,2)` waypoints, Pure Pursuit, kinematic MPC (`3.3 mm` tracking residual), and CAN frames |
+| **2. Calibrated `CAM_FRONT` 3D Road-Corridor Projection** | [`dev/infer_and_control.py`](dev/infer_and_control.py)<br>[`dev/web_static/index.html`](dev/web_static/index.html) | Uses true per-sample camera intrinsics `K` and extrinsics `R/t` across all 4,416 val frames to project a perspective-accurate **1.8 m vehicle-width glowing road corridor**, smoothed planning path, MPC execution curve, lookahead target, and timed waypoint markers (`0.5s–3.0s`) side-by-side with BEV |
+| **3. Streamlined DriveScape Studio UI + 22-Term Hover Glossary** | [`dev/web_demo_server.py`](dev/web_demo_server.py)<br>[`dev/web_static/index.html`](dev/web_static/index.html) | Clean commercial-ready UI (`DriveScape Studio`) with intuitive surface labels backed by a **22-entry frosted-glass hover glossary** for full mathematical & regulatory specs; includes 12 curated scenarios, custom 6-camera upload, counterfactual speed editing, and a collapsible `Advanced Diagnostics & SOTIF Degradation` drawer |
+| **4. 12 Continuous Driving Video Sequences (409 Frames)** | [`dev/web_demo_server.py`](dev/web_demo_server.py)<br>[`dev/web_static/index.html`](dev/web_static/index.html) | 12 continuous 2 Hz driving sequences (33–35 frames / ~17 s each, including 3 night sequences) with synchronized 3D road-corridor playback, BEV radar, animated steering/throttle/brake cockpit, **per-frame UN R79 / ISO 15622 compliance strip**, 6-camera strip, clickable telemetry chart, and **live per-frame GPU streaming inference** |
 
 ### Selected Continuous Driving Video Results (12 Sequences Total)
 

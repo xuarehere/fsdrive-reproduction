@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>驭境 · 端到端自动驾驶全链路推演与安全评估平台 (DriveScape Studio)</title>
+  <title>驭境 · 端到端自动驾驶全链路推演与规控验证平台 (DriveScape Studio)</title>
   <style>
     :root {
       --bg: #070d19;
@@ -191,19 +191,27 @@
       box-shadow: 0 6px 18px rgba(37, 99, 235, 0.35);
     }
     .btn-primary:disabled { opacity: 0.55; cursor: wait; }
-    .btn-secondary {
-      width: 100%;
-      margin-top: 8px;
-      padding: 8px 12px;
+    details.diag-drawer {
+      margin-top: 12px;
+      padding: 8px 10px;
       border-radius: 9px;
-      border: 1px solid rgba(167, 139, 250, 0.45);
-      background: rgba(167, 139, 250, 0.12);
-      color: #ddd6fe;
-      font-weight: 600;
-      font-size: 12px;
-      cursor: pointer;
+      background: #081020;
+      border: 1px solid var(--border);
     }
-    .btn-secondary:disabled { opacity: 0.55; cursor: wait; }
+    details.diag-drawer summary {
+      cursor: pointer;
+      color: var(--muted);
+      font-size: 11.5px;
+      font-weight: 600;
+      user-select: none;
+    }
+    details.diag-drawer[open] summary { color: var(--cyan); margin-bottom: 6px; }
+    .diag-hint {
+      margin-top: 8px;
+      font-size: 10.5px;
+      color: var(--muted);
+      line-height: 1.5;
+    }
     .btn-sm {
       padding: 6px 11px; border-radius: 7px; border: 1px solid var(--border);
       background: var(--panel-2); color: var(--text); font-weight: 600; font-size: 12px;
@@ -436,17 +444,6 @@
       color: var(--muted);
       margin-top: 5px;
     }
-    .btn-diff-box {
-      margin-top: 8px;
-      padding: 8px 10px;
-      border-radius: 8px;
-      background: #081020;
-      border: 1px solid var(--border);
-      font-size: 11px;
-      color: var(--muted);
-      line-height: 1.5;
-    }
-    .btn-diff-box b { color: var(--text); }
     #termPopover {
       position: fixed;
       z-index: 9999;
@@ -479,6 +476,66 @@
       font-family: var(--mono); font-size: 10.5px; color: #94a3b8;
       padding-top: 5px; border-top: 1px solid rgba(148, 163, 184, 0.18);
     }
+
+    /* Standard-Anchored Physical Compliance Audit Panel */
+    table.comp-tbl { width: 100%; border-collapse: collapse; font-size: 12px; }
+    table.comp-tbl th, table.comp-tbl td {
+      padding: 7px 9px;
+      border-bottom: 1px solid var(--border);
+      text-align: left;
+      vertical-align: middle;
+    }
+    table.comp-tbl th {
+      color: var(--muted);
+      font-weight: 600;
+      font-size: 11px;
+      background: #0b1324;
+    }
+    table.comp-tbl td.mono { font-family: var(--mono); font-size: 11.5px; }
+    .std-chip {
+      display: inline-block;
+      padding: 2px 6px;
+      border-radius: 5px;
+      background: rgba(148, 163, 184, 0.12);
+      border: 1px solid rgba(148, 163, 184, 0.28);
+      color: #cbd5e1;
+      font-family: var(--mono);
+      font-size: 10.5px;
+      white-space: nowrap;
+    }
+    .margin-wrap { display: flex; align-items: center; gap: 7px; min-width: 110px; }
+    .margin-track { flex: 1; height: 7px; background: #1e293b; border-radius: 99px; overflow: hidden; }
+    .margin-fill { height: 100%; border-radius: 99px; transition: width 0.2s; }
+    .badge-pass {
+      display: inline-block; padding: 2px 8px; border-radius: 999px;
+      font-family: var(--mono); font-size: 10.5px; font-weight: 700;
+      color: var(--emerald); background: rgba(52, 211, 153, 0.14);
+      border: 1px solid rgba(52, 211, 153, 0.4);
+    }
+    .badge-warn {
+      display: inline-block; padding: 2px 8px; border-radius: 999px;
+      font-family: var(--mono); font-size: 10.5px; font-weight: 700;
+      color: var(--amber); background: rgba(251, 191, 36, 0.15);
+      border: 1px solid rgba(251, 191, 36, 0.45);
+    }
+    .vid-comp-strip {
+      display: flex; flex-wrap: wrap; align-items: center; gap: 8px;
+      margin-top: 10px; padding: 8px 11px;
+      border-radius: 8px; background: #081020; border: 1px solid var(--border);
+      font-family: var(--mono); font-size: 11px; color: var(--muted);
+    }
+    .vid-comp-strip b { color: var(--text); }
+    .boundary-note {
+      margin-top: 10px;
+      padding: 8px 11px;
+      border-radius: 8px;
+      background: rgba(15, 23, 42, 0.72);
+      border: 1px dashed rgba(148, 163, 184, 0.32);
+      color: var(--muted);
+      font-size: 11px;
+      line-height: 1.55;
+    }
+    .boundary-note b { color: #cbd5e1; }
   </style>
 </head>
 <body>
@@ -486,14 +543,14 @@
     <div class="brand">
       <div class="brand-dot"></div>
       <div>
-        <h1>驭境 · 端到端自动驾驶全链路推演与安全评估平台 <span style="font-size:12px;font-weight:500;color:var(--cyan);font-family:var(--mono);">DriveScape Studio</span></h1>
-        <div class="sub">六路环视融合感知 → 未来 3s 轨迹规划 → CAM_FRONT 3D 走廊投影 + Pure Pursuit / 运动学 MPC + CAN 线控闭环</div>
+        <h1>驭境 · 端到端自动驾驶全链路推演与规控验证平台 <span style="font-size:12px;font-weight:500;color:var(--cyan);font-family:var(--mono);">DriveScape Studio</span></h1>
+        <div class="sub">六路环视感知 → 未来 3 秒路径规划 → 前视 3D 走廊投影 → 线控执行与法规核验</div>
       </div>
     </div>
 
     <div class="nav-pills">
-      <button class="nav-btn active" id="navSingle" onclick="switchView('single')">单帧实时推理与消融 (12 组工况)</button>
-      <button class="nav-btn" id="navVideo" onclick="switchView('video')">连续视频推理成果 (12 组视频)</button>
+      <button class="nav-btn active" id="navSingle" onclick="switchView('single')">单帧实时推演与规控核验 (12 组工况)</button>
+      <button class="nav-btn" id="navVideo" onclick="switchView('video')">连续视频推演回放 (12 组视频)</button>
     </div>
 
     <div class="badges">
@@ -523,7 +580,7 @@
 
           <div class="grid-2" style="margin-top:8px;">
             <div>
-              <label>任意样本下标 (0~4415)</label>
+              <label>指定场景编号 (0~4415)</label>
               <input type="number" id="sampleIndex" value="35" min="0" max="4415" />
             </div>
             <div style="display:flex;align-items:flex-end;">
@@ -537,10 +594,10 @@
           <div class="upload-grid" id="uploadGrid"></div>
         </div>
 
-        <label style="margin-top:12px;">自车动力学先验 (可直接微调做反事实实验)</label>
+        <label style="margin-top:12px;"><span class="term-tip" data-tip="ego_state">当前车辆运动状态<i class="term-q">?</i></span></label>
         <div class="grid-2">
           <div>
-            <label>车速 v0 (m/s)</label>
+            <label>当前车速 (m/s)</label>
             <input type="number" id="inSpeed" step="0.01" value="7.63" />
           </div>
           <div>
@@ -548,53 +605,54 @@
             <input type="number" id="inYawRate" step="0.01" value="0.13" />
           </div>
           <div>
-            <label>全局 vx (m/s)</label>
+            <label>全局速度 vx (m/s)</label>
             <input type="number" id="inVx" step="0.01" value="4.38" />
           </div>
           <div>
-            <label>全局 vy (m/s)</label>
+            <label>全局速度 vy (m/s)</label>
             <input type="number" id="inVy" step="0.01" value="6.24" />
           </div>
         </div>
-        <label>导航指令 Mission Goal</label>
+        <label>导航意图</label>
         <select id="inGoal">
-          <option value="FORWARD">FORWARD (直行/沿路巡航)</option>
-          <option value="LEFT">LEFT (左转)</option>
-          <option value="RIGHT">RIGHT (右转)</option>
+          <option value="FORWARD">沿路直行</option>
+          <option value="LEFT">路口左转</option>
+          <option value="RIGHT">路口右转</option>
         </select>
       </section>
 
       <section class="card">
         <div class="card-title">
-          <span>规划引擎版本与鲁棒性消融</span>
-          <span class="stage-tag">ENGINE</span>
+          <span>端到端推理与控车执行</span>
+          <span class="stage-tag">RUN CONTROL</span>
         </div>
-        <label>规控引擎版本</label>
-        <select id="adapterSelect">
-          <option value="p4">智驾规划引擎 v2.0（视觉增强版 · 推荐）</option>
-          <option value="fulldata">智驾规划引擎 v1.0（运动学基线版）</option>
-          <option value="base">通用底座对照（未适配版）</option>
-        </select>
 
-        <label><span class="term-tip" data-tip="ablation">受控消融干预 (Ablation)<i class="term-q">?</i></span></label>
-        <select id="ablationSelect" onchange="onAblationChange()">
-          <option value="none">none · 原图 + 完整动力学先验</option>
-          <option value="swap">swap · 跨场景换图 (#172) 检验视觉响应</option>
-          <option value="black">black · 六路全黑图像</option>
-          <option value="drop_hints">drop_hints · 去除车速与车辆状态先验</option>
-        </select>
-
-        <label style="display:flex;align-items:center;gap:6px;margin-top:10px;cursor:pointer;color:var(--text);">
-          <input type="checkbox" id="showGt" checked onchange="redrawSingleVisuals()" /> 离线对比模式：叠加人类真值 GT (绝不喂给模型)
+        <label style="display:flex;align-items:center;gap:6px;margin-top:2px;cursor:pointer;color:var(--text);">
+          <input type="checkbox" id="showGt" checked onchange="redrawSingleVisuals()" />
+          <span class="term-tip" data-tip="gt">叠加人类驾驶参考轨迹<i class="term-q">?</i></span>
         </label>
 
         <button class="btn-primary" id="runBtn" data-tip="btn_infer" onclick="runInference()">执行端到端推理与控车</button>
-        <button class="btn-secondary" id="compareBtn" data-tip="btn_compare" onclick="runGroundingCompare()">一键实测 v2.0 vs v1.0 视觉灵敏度对照</button>
-        <div class="btn-diff-box">
-          <div><b>① 执行端到端推理与控车</b>（~6.8s）：用当前选中的 1 个引擎版本 + 1 组场景条件跑单次全链路，刷新全驾驶舱与 CAN 帧。</div>
-          <div style="margin-top:3px;"><b>② 一键实测视觉灵敏度对照</b>（~35s）：自动切换双版本引擎在原图/换图下连跑 4 轮推理，量化对比 v2.0 视觉感知提升倍数。</div>
-        </div>
         <div class="status-line" id="statusLine">准备就绪。</div>
+
+        <details class="diag-drawer">
+          <summary><span class="term-tip" data-tip="sotif_diag">高级诊断 · 引擎切换与退化测试<i class="term-q">?</i></span></summary>
+          <label>规控引擎版本</label>
+          <select id="adapterSelect">
+            <option value="p4">智驾规划引擎 v2.0（视觉增强版 · 推荐）</option>
+            <option value="fulldata">智驾规划引擎 v1.0（运动学基线版）</option>
+            <option value="base">通用底座对照（未适配版）</option>
+          </select>
+
+          <label><span class="term-tip" data-tip="ablation">传感器退化模拟<i class="term-q">?</i></span></label>
+          <select id="ablationSelect" onchange="onAblationChange()">
+            <option value="none">正常模式（全传感器正常）</option>
+            <option value="swap">画面篡改测试（替换为其他街景）</option>
+            <option value="black">相机全遮挡（六路黑屏退化）</option>
+            <option value="drop_hints">屏蔽自车车速（仅凭视觉推理）</option>
+          </select>
+          <div class="diag-hint">切换引擎版本或传感器退化条件后，点击上方“执行端到端推理与控车”，主视图与核验表将同步联动刷新。</div>
+        </details>
       </section>
     </aside>
 
@@ -602,18 +660,17 @@
       <!-- Stage 1 -->
       <section class="card">
         <div class="card-title">
-          <span>阶段一 · 6 路环视视觉输入与多模态张量打包 <span id="sampleTitleTag" style="color:var(--cyan);font-family:var(--mono);font-size:11px;"></span></span>
+          <span>阶段一 · 六路环视视觉输入 <span id="sampleTitleTag" style="color:var(--cyan);font-family:var(--mono);font-size:11px;"></span></span>
           <span class="stage-tag">STAGE 1 · INPUT</span>
         </div>
         <div class="cam-grid" id="camGrid"></div>
         <div class="tensor-bar" id="tensorBar">
-          <div class="tensor-chip">input_ids: <b>--</b></div>
-          <div class="tensor-chip">pixel_values: <b>--</b></div>
-          <div class="tensor-chip">&lt;|image_pad|&gt;: <b>--</b></div>
-          <div class="tensor-chip">max_pixels: <b>262144</b></div>
+          <div class="tensor-chip term-tip" data-tip="input_tensor">输入序列: <b>--</b><i class="term-q">?</i></div>
+          <div class="tensor-chip term-tip" data-tip="input_tensor">视觉特征块: <b>--</b><i class="term-q">?</i></div>
+          <div class="tensor-chip term-tip" data-tip="input_tensor">单图分辨率上限: <b>26万像素</b><i class="term-q">?</i></div>
         </div>
         <details>
-          <summary>展开实际送入模型的 ChatML Prompt（验证推理端绝不含 label 真值）</summary>
+          <summary>查看底层输入报文（确认不含真实轨迹答案）</summary>
           <pre class="codebox" id="promptBox">等待推理...</pre>
         </details>
       </section>
@@ -621,13 +678,13 @@
       <!-- Stage 3 Enhanced: BEV + CAM_FRONT 3D Road Carpet Side-by-Side -->
       <section class="card">
         <div class="card-title">
-          <span>阶段三 · BEV 轨迹规划与 Pure Pursuit / 运动学 MPC 几何跟踪（含 CAM_FRONT 3D 路面走廊投影）</span>
-          <span class="stage-tag">STAGE 3 · BEV + CAM_FRONT</span>
+          <span>阶段三 · 俯视轨迹规划与前视 3D 路面投影</span>
+          <span class="stage-tag">STAGE 3 · BEV + 3D AR</span>
         </div>
         <div class="stage3-visual-grid">
           <div class="canvas-panel">
             <div class="canvas-subhead">
-              <b>BEV 车体局部系俯视图 (Forward↑, Left←)</b>
+              <b>鸟瞰俯视图 (BEV)</b>
               <span id="bevMetaTag">--</span>
             </div>
             <canvas id="bevCanvas" class="viz-canvas" width="480" height="420"></canvas>
@@ -635,62 +692,54 @@
 
           <div class="canvas-panel">
             <div class="canvas-subhead">
-              <b>CAM_FRONT 前视路面走廊投影 (车载相机真实标定 3D→2D)</b>
-              <span id="camProjMetaTag">1600×900 标定投影</span>
+              <b>前视相机 3D 路面投影</b>
+              <span class="term-tip" data-tip="cam_calib" id="camProjMetaTag">实车标定投影<i class="term-q">?</i></span>
             </div>
             <canvas id="camFrontCanvas" class="viz-canvas" width="960" height="540"></canvas>
           </div>
         </div>
         <div class="bev-legend">
-          <span class="leg-item term-tip" data-tip="corridor"><i class="leg-dot" style="background:rgba(56,189,248,0.55);height:8px;"></i> 1.8m 车身通行走廊 (3D 路面投影)<i class="term-q">?</i></span>
-          <span class="leg-item term-tip" data-tip="spline"><i class="leg-dot" style="background:#38bdf8;"></i> 端到端规划路点 + 20Hz 三次样条<i class="term-q">?</i></span>
-          <span class="leg-item term-tip" data-tip="mpc"><i class="leg-dot" style="background:#34d399;"></i> 车辆运动学 MPC 跟踪轨迹<i class="term-q">?</i></span>
-          <span class="leg-item term-tip" data-tip="pure_pursuit"><i class="leg-dot" style="background:#fbbf24;"></i> Pure Pursuit 自适应前瞻目标点<i class="term-q">?</i></span>
-          <span class="leg-item term-tip" data-tip="gt"><i class="leg-dot" style="background:#fb7185;"></i> 人类真值 GT (仅离线对比)<i class="term-q">?</i></span>
+          <span class="leg-item term-tip" data-tip="corridor"><i class="leg-dot" style="background:rgba(56,189,248,0.55);height:8px;"></i> 车身通行走廊<i class="term-q">?</i></span>
+          <span class="leg-item term-tip" data-tip="spline"><i class="leg-dot" style="background:#38bdf8;"></i> 规划参考路径<i class="term-q">?</i></span>
+          <span class="leg-item term-tip" data-tip="mpc"><i class="leg-dot" style="background:#34d399;"></i> 控车执行轨迹<i class="term-q">?</i></span>
+          <span class="leg-item term-tip" data-tip="pure_pursuit"><i class="leg-dot" style="background:#fbbf24;"></i> 转向瞄准点<i class="term-q">?</i></span>
+          <span class="leg-item term-tip" data-tip="gt"><i class="leg-dot" style="background:#fb7185;"></i> 人类参考轨迹<i class="term-q">?</i></span>
         </div>
-        <div class="tip-hint-bar">💡 将鼠标悬停在带虚线的专业术语上，即可查看通俗作用与底层建模参数。</div>
+        <div class="tip-hint-bar">💡 鼠标悬停在带 ? 的标签上，可查看完整技术原理与算法参数。</div>
       </section>
 
-      <!-- Stage 2 Decode + Grounding Compare -->
+      <!-- Stage 2 Decode + Stage 3 Parse -->
       <div class="split-2">
         <section class="card">
           <div class="card-title">
-            <span>阶段二 · 规划置信度与 <span class="term-tip" data-tip="prefill_logits">首步输出概率分布<i class="term-q">?</i></span></span>
+            <span>阶段二 · 规划精度与输出置信度</span>
             <span class="stage-tag">STAGE 2 · DECODE</span>
           </div>
           <div class="kpi-grid">
-            <div class="kpi"><div class="k-lbl">生成 Token / 推理耗时</div><div class="k-val" id="kpiGen">--</div></div>
-            <div class="kpi"><div class="k-lbl">ADE (离线参考)</div><div class="k-val" id="kpiAde">--</div></div>
-            <div class="kpi"><div class="k-lbl">FDE @3s (离线参考)</div><div class="k-val" id="kpiFde">--</div></div>
+            <div class="kpi"><div class="k-lbl">单帧推理耗时</div><div class="k-val" id="kpiGen">--</div></div>
+            <div class="kpi"><div class="k-lbl"><span class="term-tip" data-tip="ade_fde">平均规划误差<i class="term-q">?</i></span></div><div class="k-val" id="kpiAde">--</div></div>
+            <div class="kpi"><div class="k-lbl"><span class="term-tip" data-tip="ade_fde">3秒终点误差<i class="term-q">?</i></span></div><div class="k-val" id="kpiFde">--</div></div>
           </div>
-          <label>首步结构化输出 Top-5 置信度分布</label>
+          <label><span class="term-tip" data-tip="prefill_logits">首步格式锁定置信度 (Top-5)<i class="term-q">?</i></span></label>
           <div id="top5Box"></div>
         </section>
 
         <section class="card">
           <div class="card-title">
-            <span>阶段三 · 原始轨迹文本与 <span class="term-tip" data-tip="coord_contract">双坐标系契约校验<i class="term-q">?</i></span></span>
+            <span>阶段三 · 原始规划坐标与 <span class="term-tip" data-tip="coord_contract">坐标系对齐<i class="term-q">?</i></span></span>
             <span class="stage-tag">STAGE 3 · PARSE</span>
           </div>
-          <label>规划引擎原始结构化输出 (69 Tokens)</label>
+          <label>引擎原始输出</label>
           <pre class="codebox" id="rawOutputBox" style="max-height:74px;">等待推理...</pre>
-          <label>解析后车体局部系 (forward, left) vs 标准评测轴 (-left, forward)</label>
+          <label>车体坐标系 vs 评测坐标系</label>
           <pre class="codebox" id="wpBox" style="max-height:115px;">等待推理...</pre>
         </section>
       </div>
 
-      <section class="card hidden" id="compareCard">
-        <div class="card-title">
-          <span>双版本引擎视觉因果鲁棒性对照结果 (原图 none vs 跨场景换图 swap #172)</span>
-          <span class="stage-tag" style="color:var(--violet);border-color:rgba(167,139,250,0.4);">VISUAL SENSITIVITY</span>
-        </div>
-        <div id="compareBody"></div>
-      </section>
-
       <!-- Stage 4 -->
       <section class="card">
         <div class="card-title">
-          <span>阶段四 · 工业底盘电控闭环 (CubicSpline → Pure Pursuit → <span class="term-tip" data-tip="mpc">纵横联合运动学 MPC<i class="term-q">?</i></span> → <span class="term-tip" data-tip="can_frame">CAN<i class="term-q">?</i></span>)</span>
+          <span>阶段四 · <span class="term-tip" data-tip="control_pipeline">底盘线控执行与指令输出<i class="term-q">?</i></span></span>
           <span class="stage-tag">STAGE 4 · CHASSIS CONTROL</span>
         </div>
         <div class="cockpit-grid">
@@ -704,21 +753,21 @@
               <rect x="66" y="10" width="8" height="12" rx="2" fill="#fbbf24"/>
             </svg>
             <div style="font-family:var(--mono);font-size:17px;font-weight:700;margin-top:4px;" id="swAngleText">+0.00°</div>
-            <div style="font-size:11px;color:var(--muted);" id="fwAngleText">前轮转角 δ: --° | 前瞻 Ld: -- m</div>
+            <div style="font-size:11px;color:var(--muted);" id="fwAngleText">前轮转角 --° · 前瞻距离 -- m</div>
 
             <div class="meter-row">
-              <div class="meter-head"><span>油门踏板 Throttle</span><span id="thrVal">0.0%</span></div>
+              <div class="meter-head"><span>油门开度</span><span id="thrVal">0.0%</span></div>
               <div class="meter-track"><div class="meter-fill" id="thrBar" style="width:0%;background:var(--emerald);"></div></div>
             </div>
             <div class="meter-row">
-              <div class="meter-head"><span>刹车压力 Brake</span><span id="brkVal">0.0%</span></div>
+              <div class="meter-head"><span>制动压力</span><span id="brkVal">0.0%</span></div>
               <div class="meter-track"><div class="meter-fill" id="brkBar" style="width:0%;background:var(--rose);"></div></div>
             </div>
             <div class="meter-row">
-              <div class="meter-head"><span class="term-tip" data-tip="friction_circle">横向加速度 |a_lat| / 0.4g<i class="term-q">?</i></span><span id="latVal">0.00 / 3.92</span></div>
+              <div class="meter-head"><span class="term-tip" data-tip="friction_circle">过弯侧向加速度<i class="term-q">?</i></span><span id="latVal">0.00 / 3.92</span></div>
               <div class="meter-track"><div class="meter-fill" id="latBar" style="width:0%;background:var(--amber);"></div></div>
             </div>
-            <div style="margin-top:10px;" id="safetyBadge"><span class="pill">安全包络待检验</span></div>
+            <div style="margin-top:10px;" id="safetyBadge"><span class="pill">边界待核验</span></div>
           </div>
 
           <div>
@@ -726,22 +775,53 @@
               <table class="mpc-tbl">
                 <thead>
                   <tr>
-                    <th>t (s)</th>
-                    <th>规划参考 (fwd,left)</th>
-                    <th>MPC跟踪 (fwd,left)</th>
-                    <th>v (m/s)</th>
-                    <th>a (m/s²)</th>
-                    <th>前轮 δ (°)</th>
-                    <th>方向盘 (°)</th>
-                    <th>横向 a_lat</th>
+                    <th>时刻(s)</th>
+                    <th>规划坐标(前,左)</th>
+                    <th>执行坐标(前,左)</th>
+                    <th>车速(m/s)</th>
+                    <th>加速度</th>
+                    <th>前轮转角</th>
+                    <th>方向盘</th>
+                    <th>侧向加速度</th>
                   </tr>
                 </thead>
                 <tbody id="mpcBody"></tbody>
               </table>
             </div>
-            <label style="margin-top:10px;">模拟下发底盘 CAN 总线控制帧 (t = 0 即刻执行指令)</label>
+            <label style="margin-top:10px;"><span class="term-tip" data-tip="can_frame">底盘线控指令报文 (CAN)<i class="term-q">?</i></span></label>
             <pre class="codebox" id="canBox" style="max-height:80px;color:#34d399;">等待控制解算...</pre>
           </div>
+        </div>
+      </section>
+
+      <!-- Standard-Anchored Physical Dynamics & Comfort Compliance Verification -->
+      <section class="card">
+        <div class="card-title">
+          <span><span class="term-tip" data-tip="iso_compliance">行驶平稳性与物理限值核验<i class="term-q">?</i></span></span>
+          <div style="display:flex;gap:7px;align-items:center;">
+            <span class="pill ok" id="compSummaryPill">-- / 6 项通过</span>
+            <span class="stage-tag">UN R79 / ISO 15622</span>
+          </div>
+        </div>
+        <div style="overflow-x:auto;">
+          <table class="comp-tbl">
+            <thead>
+              <tr>
+                <th>核验指标</th>
+                <th>参考标准出处</th>
+                <th>本次实测值</th>
+                <th>标准物理限值</th>
+                <th>包络裕度</th>
+                <th style="text-align:center;">结论</th>
+              </tr>
+            </thead>
+            <tbody id="complianceBody">
+              <tr><td colspan="6" style="color:var(--muted);text-align:center;">等待规控解算后自动核验...</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <div class="boundary-note">
+          <b>工程边界声明：</b>本模块仅展示基于物理动力学公式与国际标准条款（UN R79 / ISO 11270 / ISO 15622）的客观实测值与限值比对，不输出主观“安全评分”或第三方认证结论；当前核验覆盖开环规划精度、运动学与舒适度物理包络及 ISO 21448 (SOTIF) 视觉因果鲁棒性诊断，实车量产准入仍需叠加闭环多智能体仿真与高保真动力学 HIL 验证。
         </div>
       </section>
     </div>
@@ -773,17 +853,17 @@
         </div>
 
         <div class="kpi-grid four" style="margin-bottom:10px;">
-          <div class="kpi"><div class="k-lbl">当前帧 / 序列时长</div><div class="k-val" id="vidKpiFrame">-- / --</div></div>
-          <div class="kpi"><div class="k-lbl">当前车速 / 整段均值 ADE</div><div class="k-val" id="vidKpiAde">--</div></div>
-          <div class="kpi"><div class="k-lbl">当前帧 ADE / FDE</div><div class="k-val" id="vidKpiCurErr">--</div></div>
-          <div class="kpi"><div class="k-lbl">整段 0.4g 安全通过率</div><div class="k-val" id="vidKpiSafe">--</div></div>
+          <div class="kpi"><div class="k-lbl">播放进度</div><div class="k-val" id="vidKpiFrame">-- / --</div></div>
+          <div class="kpi"><div class="k-lbl">当前车速 / 整段平均误差</div><div class="k-val" id="vidKpiAde">--</div></div>
+          <div class="kpi"><div class="k-lbl"><span class="term-tip" data-tip="ade_fde">本帧规划误差 (均值/终点)<i class="term-q">?</i></span></div><div class="k-val" id="vidKpiCurErr">--</div></div>
+          <div class="kpi"><div class="k-lbl"><span class="term-tip" data-tip="friction_circle">整段防侧滑通过率<i class="term-q">?</i></span></div><div class="k-val" id="vidKpiSafe">--</div></div>
         </div>
 
         <!-- Dual Synchronized Video Stage + Mini Steering Cockpit -->
         <div class="video-stage-grid">
           <div class="canvas-panel">
             <div class="canvas-subhead">
-              <b>CAM_FRONT 连续视频 · 3D 路面走廊投影</b>
+              <b>前视 3D 路面投影回放</b>
               <span id="vidCamHud">--</span>
             </div>
             <canvas id="vidCamCanvas" class="viz-canvas" width="960" height="540"></canvas>
@@ -791,7 +871,7 @@
 
           <div class="canvas-panel">
             <div class="canvas-subhead">
-              <b>同步 BEV 规划与运动学 MPC 跟踪</b>
+              <b>同步鸟瞰俯视图 (BEV)</b>
               <span id="vidBevHud">--</span>
             </div>
             <canvas id="vidBevCanvas" class="viz-canvas" width="460" height="420"></canvas>
@@ -799,7 +879,7 @@
 
           <div class="steer-box" style="display:flex;flex-direction:column;justify-content:space-between;">
             <div>
-              <div style="font-size:11px;color:var(--muted);margin-bottom:4px;">实时底盘电控同步</div>
+              <div style="font-size:11px;color:var(--muted);margin-bottom:4px;">实时底盘线控同步</div>
               <svg id="vidWheelSvg" width="118" height="118" viewBox="0 0 140 140" style="transition:transform 0.15s ease;">
                 <circle cx="70" cy="70" r="56" fill="none" stroke="#334155" stroke-width="11"/>
                 <circle cx="70" cy="70" r="56" fill="none" stroke="#38bdf8" stroke-width="2" stroke-dasharray="14 6"/>
@@ -809,7 +889,7 @@
                 <rect x="66" y="10" width="8" height="12" rx="2" fill="#fbbf24"/>
               </svg>
               <div style="font-family:var(--mono);font-size:16px;font-weight:700;" id="vidSwText">+0.0°</div>
-              <div style="font-size:10px;color:var(--muted);font-family:var(--mono);" id="vidSpeedText">v=0.0 m/s</div>
+              <div style="font-size:10px;color:var(--muted);font-family:var(--mono);" id="vidSpeedText">0.0 km/h</div>
             </div>
             <div>
               <div class="meter-row">
@@ -817,25 +897,25 @@
                 <div class="meter-track"><div class="meter-fill" id="vidThrBar" style="width:0%;background:var(--emerald);"></div></div>
               </div>
               <div class="meter-row">
-                <div class="meter-head"><span>刹车</span><span id="vidBrkVal">0%</span></div>
+                <div class="meter-head"><span>制动</span><span id="vidBrkVal">0%</span></div>
                 <div class="meter-track"><div class="meter-fill" id="vidBrkBar" style="width:0%;background:var(--rose);"></div></div>
               </div>
               <div class="meter-row">
-                <div class="meter-head"><span>横向 a_lat</span><span id="vidLatVal">0.00</span></div>
+                <div class="meter-head"><span>过弯侧向</span><span id="vidLatVal">0.00</span></div>
                 <div class="meter-track"><div class="meter-fill" id="vidLatBar" style="width:0%;background:var(--amber);"></div></div>
               </div>
-              <div style="margin-top:8px;" id="vidSafePill"><span class="pill ok">SAFE PASS</span></div>
+              <div style="margin-top:8px;" id="vidSafePill"><span class="pill ok">✓ 边界通过</span></div>
             </div>
           </div>
         </div>
 
         <!-- Transport Controls -->
         <div class="bev-legend" style="margin-top:8px;">
-          <span class="leg-item term-tip" data-tip="corridor"><i class="leg-dot" style="background:rgba(56,189,248,0.55);height:8px;"></i> 1.8m 车身通行走廊 (3D 路面投影)<i class="term-q">?</i></span>
-          <span class="leg-item term-tip" data-tip="spline"><i class="leg-dot" style="background:#38bdf8;"></i> 端到端规划路点 + 20Hz 三次样条<i class="term-q">?</i></span>
-          <span class="leg-item term-tip" data-tip="mpc"><i class="leg-dot" style="background:#34d399;"></i> 车辆运动学 MPC 跟踪轨迹<i class="term-q">?</i></span>
-          <span class="leg-item term-tip" data-tip="pure_pursuit"><i class="leg-dot" style="background:#fbbf24;"></i> Pure Pursuit 自适应前瞻目标点<i class="term-q">?</i></span>
-          <span class="leg-item term-tip" data-tip="gt"><i class="leg-dot" style="background:#fb7185;"></i> 人类真值 GT (仅离线对比)<i class="term-q">?</i></span>
+          <span class="leg-item term-tip" data-tip="corridor"><i class="leg-dot" style="background:rgba(56,189,248,0.55);height:8px;"></i> 车身通行走廊<i class="term-q">?</i></span>
+          <span class="leg-item term-tip" data-tip="spline"><i class="leg-dot" style="background:#38bdf8;"></i> 规划参考路径<i class="term-q">?</i></span>
+          <span class="leg-item term-tip" data-tip="mpc"><i class="leg-dot" style="background:#34d399;"></i> 控车执行轨迹<i class="term-q">?</i></span>
+          <span class="leg-item term-tip" data-tip="pure_pursuit"><i class="leg-dot" style="background:#fbbf24;"></i> 转向瞄准点<i class="term-q">?</i></span>
+          <span class="leg-item term-tip" data-tip="gt"><i class="leg-dot" style="background:#fb7185;"></i> 人类参考轨迹<i class="term-q">?</i></span>
         </div>
         <div class="transport-bar">
           <button class="btn-sm primary" id="vidPlayBtn" onclick="toggleVideoPlay()">▶ 播放</button>
@@ -843,21 +923,27 @@
           <button class="btn-sm" onclick="stepVideoFrame(1)">下帧 ▶</button>
           <input type="range" id="vidSlider" min="0" max="33" value="0" oninput="seekVideoFrame(Number(this.value))" />
           <select id="vidSpeedSel" style="width:auto;" onchange="restartVideoTimerIfPlaying()">
-            <option value="500">1× (2Hz 原速)</option>
-            <option value="250" selected>2× (4Hz 流畅)</option>
-            <option value="150">3× (6.7Hz 快放)</option>
+            <option value="500">1× (原速)</option>
+            <option value="250" selected>2× (流畅)</option>
+            <option value="150">3× (快放)</option>
           </select>
           <select id="vidAdapterSel" style="width:auto;" onchange="reloadCurrentVideo()">
             <option value="p4">规划引擎 v2.0 (视觉增强)</option>
             <option value="fulldata">规划引擎 v1.0 (基线)</option>
           </select>
           <label style="display:flex;align-items:center;gap:4px;margin:0;cursor:pointer;color:var(--text);">
-            <input type="checkbox" id="vidShowGt" checked onchange="renderVideoFrame(vidFrameIdx)" /> GT
+            <input type="checkbox" id="vidShowGt" checked onchange="renderVideoFrame(vidFrameIdx)" /> 参考轨迹
           </label>
           <button class="btn-sm live" id="vidLiveBtn" onclick="toggleLiveGpuStream()">⚡ 实时 GPU 逐帧重算</button>
           <button class="btn-sm" onclick="jumpCurrentVideoFrameToSingle()">↗ 打开该帧深度拆解</button>
         </div>
         <div class="status-line" id="vidStatusLine">请选择或播放连续视频序列。</div>
+
+        <!-- Per-Frame ISO / UN Physical Envelope Compliance Strip -->
+        <div class="vid-comp-strip" id="vidCompStrip">
+          <span class="term-tip" data-tip="iso_compliance" style="color:var(--cyan);">本帧平稳性核验<i class="term-q">?</i></span>
+          <span>等待加载视频帧...</span>
+        </div>
 
         <!-- 6-Camera Synchronized Strip -->
         <div style="margin-top:10px;">
@@ -877,9 +963,12 @@
         </div>
         <canvas id="vidChartCanvas" class="viz-canvas" width="1200" height="190" style="cursor:pointer;"></canvas>
         <div class="bev-legend">
-          <span class="leg-item"><i class="leg-dot" style="background:#38bdf8;"></i> 车速 v (m/s)</span>
-          <span class="leg-item"><i class="leg-dot" style="background:#34d399;"></i> 方向盘转角 δ_sw (deg)</span>
-          <span class="leg-item"><i class="leg-dot" style="background:#fb7185;"></i> 逐帧预测误差 ADE (m)</span>
+          <span class="leg-item"><i class="leg-dot" style="background:#38bdf8;"></i> 车速 (m/s)</span>
+          <span class="leg-item"><i class="leg-dot" style="background:#34d399;"></i> 方向盘转角 (°)</span>
+          <span class="leg-item"><i class="leg-dot" style="background:#fb7185;"></i> 规划误差 (m)</span>
+        </div>
+        <div class="boundary-note">
+          <b>工程边界声明：</b>连续视频回放与逐帧核验均基于开环规划轨迹、车载标定 3D 路面投影及 UN R79 / ISO 11270 / ISO 15622 物理运动学包络实测；实车量产准入仍需叠加闭环多智能体仿真与高保真动力学 HIL 验证。
         </div>
       </section>
     </div>
@@ -888,10 +977,25 @@
   <script>
     const CAM_ORDER = ["CAM_FRONT_LEFT", "CAM_FRONT", "CAM_FRONT_RIGHT", "CAM_BACK_LEFT", "CAM_BACK", "CAM_BACK_RIGHT"];
     const API_CAM_ORDER = ["CAM_FRONT", "CAM_FRONT_LEFT", "CAM_FRONT_RIGHT", "CAM_BACK", "CAM_BACK_LEFT", "CAM_BACK_RIGHT"];
+    const CAM_CN = {
+      CAM_FRONT_LEFT: "左前",
+      CAM_FRONT: "前视",
+      CAM_FRONT_RIGHT: "右前",
+      CAM_BACK_LEFT: "左后",
+      CAM_BACK: "后视",
+      CAM_BACK_RIGHT: "右后",
+    };
+    const camLabel = (c) => CAM_CN[c] || c;
     const ENGINE_DISPLAY = {
       p4: "引擎 v2.0 (视觉增强)",
       fulldata: "引擎 v1.0 (基线)",
       base: "通用底座对照",
+    };
+    const ABLATION_CN = {
+      none: "",
+      swap: " · 画面篡改测试",
+      black: " · 相机全遮挡",
+      drop_hints: " · 屏蔽车速",
     };
     const engineName = (key) => ENGINE_DISPLAY[key] || "引擎 v2.0";
 
@@ -965,7 +1069,7 @@
       const grid = document.getElementById("uploadGrid");
       grid.innerHTML = API_CAM_ORDER.map((cam) => `
         <div class="upload-item">
-          <span>${cam}</span>
+          <span>${camLabel(cam)}</span>
           <input type="file" accept="image/*" onchange="onFilePick('${cam}', this)" />
         </div>
       `).join("");
@@ -988,8 +1092,8 @@
         const f = uploadedFiles[cam];
         const url = f ? URL.createObjectURL(f) : "";
         return `<div class="cam-box ${isBlack ? "blackout" : ""}">
-          <span class="cam-label">${cam}</span>
-          ${url ? `<img src="${url}" alt="${cam}" />` : `<div style="display:flex;height:100%;align-items:center;justify-content:center;color:var(--muted);font-size:11px;">待上传 ${cam}</div>`}
+          <span class="cam-label">${camLabel(cam)}</span>
+          ${url ? `<img src="${url}" alt="${camLabel(cam)}" />` : `<div style="display:flex;height:100%;align-items:center;justify-content:center;color:var(--muted);font-size:11px;">待上传 ${camLabel(cam)}</div>`}
         </div>`;
       }).join("");
     }
@@ -1013,10 +1117,10 @@
         const ci = nameToIdx[cam];
         const srcIdx = isSwap ? 172 : sample.index;
         const url = (!isSwap && sample.camera_urls && sample.camera_urls[ci]) ? sample.camera_urls[ci] : `/api/image/${srcIdx}/${ci}`;
-        const tag = isSwap ? `${cam} [SWAP #172]` : (isBlack ? `${cam} [BLACK]` : cam);
+        const tag = isSwap ? `${camLabel(cam)} [已篡改]` : (isBlack ? `${camLabel(cam)} [全遮挡]` : camLabel(cam));
         return `<div class="cam-box ${isBlack ? "blackout" : ""}">
           <span class="cam-label">${tag}</span>
-          <img src="${url}" alt="${cam}" />
+          <img src="${url}" alt="${camLabel(cam)}" />
         </div>`;
       }).join("");
     }
@@ -1044,7 +1148,7 @@
       document.getElementById("gpuBadge").textContent = gpu.cuda_available
         ? `${gpu.device_name} · ${Math.round(gpu.vram_allocated_mb)}/${Math.round(gpu.vram_total_mb)} MB`
         : "CPU Mode";
-      document.getElementById("adapterBadge").textContent = `当前: ${engineName(health.active_adapter)}`;
+      document.getElementById("adapterBadge").textContent = engineName(health.active_adapter);
 
       // Render 12 single-frame presets
       const plist = document.getElementById("presetList");
@@ -1061,14 +1165,14 @@
 
       // Render 12 continuous video cards
       videoCatalog = vids.videos || [];
-      document.getElementById("navVideo").textContent = `连续视频推理成果 (${videoCatalog.length} 组视频)`;
+      document.getElementById("navVideo").textContent = `连续视频推演回放 (${videoCatalog.length} 组视频)`;
       document.getElementById("videoList").innerHTML = videoCatalog.map((v) => `
         <button class="vid-card" data-vid="${v.id}" onclick="selectVideo('${v.id}', true)">
           <img src="${v.thumb_url}" alt="${v.title}" />
           <div>
             <div class="vt">${v.title}</div>
             <div class="vm">${v.lighting === "night" ? "🌙 夜间 · " : ""}${v.city} · ${v.n_frames}帧 (${v.duration_s}s)</div>
-            <div class="vm" style="color:var(--cyan);">v=${v.speed_min_mps}~${v.speed_max_mps}m/s · 规划 ADE ${v.mean_ade.p4 ?? "--"}m</div>
+            <div class="vm" style="color:var(--cyan);">车速 ${v.speed_min_mps}~${v.speed_max_mps}m/s · 均误差 ${v.mean_ade.p4 ?? "--"}m</div>
           </div>
         </button>
       `).join("");
@@ -1260,15 +1364,17 @@
       if (gpu.cuda_available) {
         document.getElementById("gpuBadge").textContent = `${gpu.device_name} · ${Math.round(gpu.vram_allocated_mb)}/${Math.round(gpu.vram_total_mb)} MB`;
       }
-      document.getElementById("adapterBadge").textContent = `当前: ${engineName(res.meta.adapter_key)} (${res.meta.ablation})`;
-      document.getElementById("latencyBadge").textContent = `推理 ${res.meta.inference_ms}ms · 控制 ${res.meta.control_ms}ms`;
+      document.getElementById("adapterBadge").textContent = `${engineName(res.meta.adapter_key)}${ABLATION_CN[res.meta.ablation] || ""}`;
+      document.getElementById("latencyBadge").textContent = `推理 ${res.meta.inference_ms}ms · 控车 ${res.meta.control_ms}ms`;
 
       const s1 = res.stage1_input;
+      const seqLen = s1.input_ids_shape?.[1] ?? "--";
+      const mpix = Math.round((res.meta.max_pixels || 262144) / 10000);
+      TERM_GLOSSARY.input_tensor.tech = `input_ids: (${s1.input_ids_shape.join(", ")}) | pixel_values: (${s1.pixel_values_shape.join(", ")}) | 视觉占位符: ${s1.n_image_tokens} | max_pixels: ${res.meta.max_pixels}`;
       document.getElementById("tensorBar").innerHTML = `
-        <div class="tensor-chip">input_ids: <b>(${s1.input_ids_shape.join(", ")})</b></div>
-        <div class="tensor-chip">pixel_values: <b>(${s1.pixel_values_shape.join(", ")})</b></div>
-        <div class="tensor-chip">&lt;|image_pad|&gt;: <b>${s1.n_image_tokens}</b></div>
-        <div class="tensor-chip">max_pixels: <b>${res.meta.max_pixels}</b></div>
+        <div class="tensor-chip term-tip" data-tip="input_tensor">输入序列: <b>${seqLen}</b><i class="term-q">?</i></div>
+        <div class="tensor-chip term-tip" data-tip="input_tensor">视觉特征块: <b>${s1.n_image_tokens}</b><i class="term-q">?</i></div>
+        <div class="tensor-chip term-tip" data-tip="input_tensor">单图分辨率上限: <b>${mpix}万像素</b><i class="term-q">?</i></div>
       `;
       document.getElementById("promptBox").textContent = s1.prompt_text;
 
@@ -1277,13 +1383,13 @@
       const s4 = res.stage4_control;
       const showGt = document.getElementById("showGt").checked;
 
-      document.getElementById("kpiGen").textContent = `${s2.generated_tokens} tok / ${res.meta.inference_ms}ms`;
+      document.getElementById("kpiGen").textContent = `${res.meta.inference_ms} ms`;
       if (s3.offline_eval && showGt) {
         document.getElementById("kpiAde").textContent = `${s3.offline_eval.ade_m.toFixed(3)} m`;
         document.getElementById("kpiFde").textContent = `${s3.offline_eval.fde_m.toFixed(3)} m`;
       } else {
-        document.getElementById("kpiAde").textContent = "在线无GT";
-        document.getElementById("kpiFde").textContent = "在线无GT";
+        document.getElementById("kpiAde").textContent = "在线无参考";
+        document.getElementById("kpiFde").textContent = "在线无参考";
       }
 
       document.getElementById("top5Box").innerHTML = s2.prefill_top5.map((t) => {
@@ -1297,12 +1403,12 @@
 
       document.getElementById("rawOutputBox").textContent = s2.raw_text || "(empty)";
       document.getElementById("wpBox").textContent =
-        `车体局部系 (forward, left):\n${JSON.stringify(s3.waypoints_fl)}\n` +
-        `官方评测轴 (-left, forward):\n${JSON.stringify(s3.waypoints_official)}`;
+        `车体局部系 (前向, 左向):\n${JSON.stringify(s3.waypoints_fl)}\n` +
+        `标准评测系 (-左向, 前向):\n${JSON.stringify(s3.waypoints_official)}`;
 
       // Stage 3 Canvases (BEV + CAM_FRONT 3D carpet)
-      document.getElementById("bevMetaTag").textContent = `MPC误差 ${s4.mpc.mean_track_err_m}m · Ld=${s4.pure_pursuit.lookahead_dist_m}m`;
-      document.getElementById("camProjMetaTag").textContent = s4.cam_front_proj?.calibrated ? "真实标定 K/R/t 投影" : "标准车载标定投影";
+      document.getElementById("bevMetaTag").textContent = `控车误差 ${(s4.mpc.mean_track_err_m * 1000).toFixed(1)} mm · 前瞻 ${s4.pure_pursuit.lookahead_dist_m} m`;
+      document.getElementById("camProjMetaTag").innerHTML = `${s4.cam_front_proj?.calibrated ? "实车标定投影" : "标准标定投影"}<i class="term-q">?</i>`;
 
       drawBevCanvas(
         document.getElementById("bevCanvas"),
@@ -1313,8 +1419,8 @@
 
       const frontUrl = getSingleFrontImgUrl(res);
       const hudInfo = {
-        line1: `v0=${s1.kinematics.speed_kmh.toFixed(1)} km/h · δ_sw=${s4.can_packet.steer_wheel_angle_deg >= 0 ? "+" : ""}${s4.can_packet.steer_wheel_angle_deg.toFixed(1)}°`,
-        line2: (showGt && s3.offline_eval) ? `ADE=${s3.offline_eval.ade_m.toFixed(3)}m · FDE=${s3.offline_eval.fde_m.toFixed(3)}m` : `${engineName(res.meta.adapter_key)} (${res.meta.ablation})`,
+        line1: `车速 ${s1.kinematics.speed_kmh.toFixed(1)} km/h · 方向盘 ${s4.can_packet.steer_wheel_angle_deg >= 0 ? "+" : ""}${s4.can_packet.steer_wheel_angle_deg.toFixed(1)}°`,
+        line2: (showGt && s3.offline_eval) ? `平均误差 ${s3.offline_eval.ade_m.toFixed(3)}m · 终点误差 ${s3.offline_eval.fde_m.toFixed(3)}m` : `${engineName(res.meta.adapter_key)}${ABLATION_CN[res.meta.ablation] || ""}`,
         safe: s4.can_packet.safety_envelope_pass,
         blackout: res.meta.ablation === "black",
       };
@@ -1326,7 +1432,7 @@
       const sw = can.steer_wheel_angle_deg;
       document.getElementById("wheelSvg").style.transform = `rotate(${-sw}deg)`;
       document.getElementById("swAngleText").textContent = `${sw >= 0 ? "+" : ""}${sw.toFixed(2)}° ${sw > 1 ? "(左转)" : (sw < -1 ? "(右转)" : "(直行)")}`;
-      document.getElementById("fwAngleText").textContent = `PurePursuit δ=${pp.delta_deg >= 0 ? "+" : ""}${pp.delta_deg}° | 前瞻 Ld=${pp.lookahead_dist_m}m`;
+      document.getElementById("fwAngleText").textContent = `前轮转角 ${pp.delta_deg >= 0 ? "+" : ""}${pp.delta_deg}° · 前瞻距离 ${pp.lookahead_dist_m} m`;
 
       document.getElementById("thrVal").textContent = `${can.throttle_pedal_pct}%`;
       document.getElementById("thrBar").style.width = `${can.throttle_pedal_pct}%`;
@@ -1338,8 +1444,8 @@
       document.getElementById("latBar").style.width = `${Math.min(100, (maxLat / 3.92) * 100)}%`;
 
       document.getElementById("safetyBadge").innerHTML = can.safety_envelope_pass
-        ? `<span class="pill ok">✓ 0.4g 摩擦圆 &amp; ±35° 转角安全通过</span>`
-        : `<span class="pill warn">⚠ 超出安全包络红线</span>`;
+        ? `<span class="pill ok">✓ 过弯与转向边界通过</span>`
+        : `<span class="pill warn">⚠ 触发物理边界预警</span>`;
 
       document.getElementById("mpcBody").innerHTML = s4.mpc.steps.map((r, i) => {
         const ref = s3.waypoints_fl[i];
@@ -1355,6 +1461,43 @@
         </tr>`;
       }).join("");
       document.getElementById("canBox").textContent = JSON.stringify(can, null, 2);
+      renderComplianceAudit(s4.compliance_audit);
+    }
+
+    function renderComplianceAudit(audit) {
+      const pill = document.getElementById("compSummaryPill");
+      const tbody = document.getElementById("complianceBody");
+      if (!audit || !Array.isArray(audit.checks)) {
+        pill.className = "pill";
+        pill.textContent = "等待核验";
+        tbody.innerHTML = `<tr><td colspan="6" style="color:var(--muted);text-align:center;">当前帧无物理包络核验数据</td></tr>`;
+        return;
+      }
+      pill.className = audit.all_pass ? "pill ok" : "pill warn";
+      pill.textContent = audit.all_pass
+        ? `✓ ${audit.n_pass} / ${audit.n_total} 项全部符合标准限值`
+        : `⚠ ${audit.n_pass} / ${audit.n_total} 项通过（存在超限预警）`;
+
+      tbody.innerHTML = audit.checks.map((c) => {
+        const margin = Math.max(0, Math.min(100, Number(c.margin_pct || 0)));
+        const barColor = !c.pass ? "var(--amber)" : (margin >= 40 ? "var(--emerald)" : "var(--cyan)");
+        const tipKey = `chk_${c.key}`;
+        return `<tr>
+          <td style="font-weight:600;color:#f1f5f9;"><span class="term-tip" data-tip="${tipKey}">${c.name}<i class="term-q">?</i></span></td>
+          <td><span class="std-chip">${c.standard}</span></td>
+          <td class="mono" style="color:${c.pass ? "#f8fafc" : "var(--amber)"};">${c.measured}</td>
+          <td class="mono" style="color:var(--muted);">${c.limit}</td>
+          <td>
+            <div class="margin-wrap">
+              <div class="margin-track"><div class="margin-fill" style="width:${margin}%;background:${barColor};"></div></div>
+              <span class="mono" style="width:40px;text-align:right;color:var(--muted);">${margin.toFixed(0)}%</span>
+            </div>
+          </td>
+          <td style="text-align:center;">
+            ${c.pass ? `<span class="badge-pass">PASS</span>` : `<span class="badge-warn">WARN</span>`}
+          </td>
+        </tr>`;
+      }).join("");
     }
 
     // ==================== SHARED CANVAS RENDERERS (BEV + CAM_FRONT 3D CARPET) ====================
@@ -1635,44 +1778,6 @@
       drawAll(cached);
     }
 
-    async function runGroundingCompare() {
-      const btn = document.getElementById("compareBtn");
-      btn.disabled = true;
-      const idx = Number(document.getElementById("sampleIndex").value);
-      setStatus(`正在对场景 #${idx} 运行 v1.0 vs v2.0 原图/换图(swap) 视觉灵敏度对照...`);
-      try {
-        const resp = await fetch("/api/compare_grounding", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ index: idx, swap_index: 172 }),
-        });
-        const data = await resp.json();
-        if (!resp.ok) {
-          setStatus(data.error || "对比失败", true);
-          return;
-        }
-        const f = data.models.fulldata;
-        const p = data.models.p4;
-        document.getElementById("compareCard").classList.remove("hidden");
-        document.getElementById("compareBody").innerHTML = `
-          <div class="kpi-grid">
-            <div class="kpi"><div class="k-lbl">引擎 v1.0 换图平均偏移</div><div class="k-val" style="color:var(--amber);">${f.delta_swap_mean_m.toFixed(4)} m</div></div>
-            <div class="kpi"><div class="k-lbl">引擎 v2.0 (视觉增强) 换图平均偏移</div><div class="k-val" style="color:var(--emerald);">${p.delta_swap_mean_m.toFixed(4)} m</div></div>
-            <div class="kpi"><div class="k-lbl">视觉灵敏度提升倍数</div><div class="k-val" style="color:var(--cyan);">${data.sensitivity_gain_x}×</div></div>
-          </div>
-          <pre class="codebox" style="max-height:170px;">引擎 v1.0 [原图]: ${f.none.raw_text}
-引擎 v1.0 [换图]: ${f.swap.raw_text}
-引擎 v2.0 [原图]: ${p.none.raw_text}
-引擎 v2.0 [换图]: ${p.swap.raw_text}</pre>
-        `;
-        setStatus(`视觉灵敏度对照完成：引擎 v2.0 换图灵敏度为 v1.0 基线的 ${data.sensitivity_gain_x} 倍`);
-      } catch (e) {
-        setStatus("对比异常: " + e.message, true);
-      } finally {
-        btn.disabled = false;
-      }
-    }
-
     // ==================== VIEW 2: 12 CONTINUOUS VIDEO INFERENCE PLAYER ====================
     async function selectVideo(videoId, autoPlay = false, initialFrame = 0) {
       stopLiveGpuStream();
@@ -1731,12 +1836,12 @@
       document.getElementById("vidKpiAde").textContent = `${fr.kinematics.speed_kmh.toFixed(1)} km/h | 均 ${currentVideoData.summary.mean_ade_m}m`;
       document.getElementById("vidKpiCurErr").textContent = fr.ade_m !== null ? `${fr.ade_m.toFixed(3)}m / ${fr.fde_m.toFixed(3)}m` : "--";
 
-      document.getElementById("vidCamHud").textContent = `Frame #${fr.frame_no} (val #${fr.val_idx}) · t=${fr.time_s.toFixed(1)}s`;
-      document.getElementById("vidBevHud").textContent = `MPC误差 ${s4.mpc.mean_track_err_m}m · Ld=${s4.pure_pursuit.lookahead_dist_m}m`;
+      document.getElementById("vidCamHud").textContent = `第 ${fr.frame_no} 帧 (场景 #${fr.val_idx}) · ${fr.time_s.toFixed(1)}s`;
+      document.getElementById("vidBevHud").textContent = `控车误差 ${(s4.mpc.mean_track_err_m * 1000).toFixed(1)} mm · 前瞻 ${s4.pure_pursuit.lookahead_dist_m} m`;
 
       const hud = {
-        line1: `Frame ${fr.frame_no}/${frames.length} · ${fr.kinematics.speed_kmh.toFixed(1)} km/h · δ_sw=${can.steer_wheel_angle_deg >= 0 ? "+" : ""}${can.steer_wheel_angle_deg.toFixed(1)}°`,
-        line2: `ADE=${fr.ade_m !== null ? fr.ade_m.toFixed(3) : "--"}m · ${fr.live_gpu ? "⚡ 实时 GPU 推理" : `离线全量回放 (${engineName(currentVideoData.adapter_key)})`}`,
+        line1: `第 ${fr.frame_no}/${frames.length} 帧 · ${fr.kinematics.speed_kmh.toFixed(1)} km/h · 方向盘 ${can.steer_wheel_angle_deg >= 0 ? "+" : ""}${can.steer_wheel_angle_deg.toFixed(1)}°`,
+        line2: `平均误差 ${fr.ade_m !== null ? fr.ade_m.toFixed(3) : "--"}m · ${fr.live_gpu ? "⚡ 实时 GPU 推理" : `全量回放 (${engineName(currentVideoData.adapter_key)})`}`,
         safe: can.safety_envelope_pass,
       };
       drawCamFrontOverlay(document.getElementById("vidCamCanvas"), fr.camera_urls[0], s4.cam_front_proj, showGt, hud);
@@ -1746,7 +1851,7 @@
       const sw = can.steer_wheel_angle_deg;
       document.getElementById("vidWheelSvg").style.transform = `rotate(${-sw}deg)`;
       document.getElementById("vidSwText").textContent = `${sw >= 0 ? "+" : ""}${sw.toFixed(1)}°`;
-      document.getElementById("vidSpeedText").textContent = `v=${fr.kinematics.speed_mps.toFixed(2)} m/s (${fr.kinematics.speed_kmh.toFixed(1)} km/h)`;
+      document.getElementById("vidSpeedText").textContent = `${fr.kinematics.speed_kmh.toFixed(1)} km/h (${fr.kinematics.speed_mps.toFixed(2)} m/s)`;
       document.getElementById("vidThrVal").textContent = `${can.throttle_pedal_pct}%`;
       document.getElementById("vidThrBar").style.width = `${can.throttle_pedal_pct}%`;
       document.getElementById("vidBrkVal").textContent = `${can.brake_pressure_pct}%`;
@@ -1755,16 +1860,34 @@
       document.getElementById("vidLatVal").textContent = `${maxLat.toFixed(2)} m/s²`;
       document.getElementById("vidLatBar").style.width = `${Math.min(100, (maxLat / 3.92) * 100)}%`;
       document.getElementById("vidSafePill").innerHTML = can.safety_envelope_pass
-        ? `<span class="pill ok">✓ SAFE PASS</span>`
-        : `<span class="pill warn">⚠ LIMIT</span>`;
+        ? `<span class="pill ok">✓ 边界通过</span>`
+        : `<span class="pill warn">⚠ 触发预警</span>`;
+
+      // Per-frame ISO / UN compliance strip
+      const ca = s4.compliance_audit;
+      const strip = document.getElementById("vidCompStrip");
+      if (ca && Array.isArray(ca.checks)) {
+        const mpcMm = (s4.mpc.mean_track_err_m * 1000).toFixed(1);
+        strip.innerHTML = `
+          <span class="term-tip" data-tip="iso_compliance" style="color:var(--cyan);font-family:inherit;font-weight:700;">本帧平稳性核验<i class="term-q">?</i></span>
+          <span>过弯侧向: <b>${maxLat.toFixed(2)}</b>/3.00 m/s²</span>
+          <span>·</span>
+          <span>平顺度(防顿挫): <b>${Number(ca.max_jerk_mps3).toFixed(2)}</b>/3.00 m/s³</span>
+          <span>·</span>
+          <span>转向快慢: <b>${Number(ca.max_steer_rate_dps).toFixed(1)}</b>/30.0 °/s</span>
+          <span>·</span>
+          <span>控车误差: <b>${mpcMm}</b> mm</span>
+          <span style="margin-left:auto;" class="${ca.all_pass ? "badge-pass" : "badge-warn"}">${ca.n_pass}/${ca.n_total} ${ca.all_pass ? "PASS" : "WARN"}</span>
+        `;
+      }
 
       // Mini 6-cam strip
-      document.getElementById("vidFrameIdTag").textContent = `val #${fr.val_idx} · ${fr.id.slice(0, 14)}...`;
+      document.getElementById("vidFrameIdTag").textContent = `场景 #${fr.val_idx} · ${fr.id.slice(0, 14)}...`;
       const nameToIdx = {};
       API_CAM_ORDER.forEach((n, idx) => { nameToIdx[n] = idx; });
       document.getElementById("vidMiniCams").innerHTML = CAM_ORDER.map((cam) => {
         const ci = nameToIdx[cam];
-        return `<div class="cam-box"><span class="cam-label">${cam.replace("CAM_", "")}</span><img src="${fr.camera_urls[ci]}" alt="${cam}" /></div>`;
+        return `<div class="cam-box"><span class="cam-label">${camLabel(cam)}</span><img src="${fr.camera_urls[ci]}" alt="${camLabel(cam)}" /></div>`;
       }).join("");
 
       drawVideoTelemetryChart();
@@ -1947,79 +2070,151 @@
       loadSample(fr.val_idx, true);
     }
 
-    // ==================== INTERACTIVE GLOSSARY HOVER POPOVER ====================
+    // ==================== INTERACTIVE GLOSSARY HOVER POPOVER (22 ENTRIES) ====================
     const TERM_GLOSSARY = {
       corridor: {
-        title: "1.8m 车身通行走廊 (3D 路面投影)",
+        title: "车身通行走廊（1.8m 路面 3D 投影）",
         tag: "AR-HUD 3D→2D",
         desc: "将规划出的未来 3 秒中心线按真实乘用车宽度拓宽为路面通行通道，像 AR 导航光带一样贴合沥青路面投影到前视相机画面，便于一眼判断车身是否压线、擦碰路沿或侵入障碍物。",
         tech: "沿 20Hz 轨迹切线法向左右各偏移 ±0.88m（总宽 ~1.8m，z=0 地面），经车载相机真实标定内参 K 与外参 R/t 透视投影，并裁剪近平面 z_cam ≥ 1.6m。"
       },
       spline: {
-        title: "端到端规划路点 + 20Hz 三次样条",
-        tag: "2Hz → 20Hz",
-        desc: "多模态规划引擎直接输出未来 3 秒的 6 个稀疏坐标点（每 0.5s 一点，2Hz）。为了给下游转向控制器提供连续平滑的曲率输入，算法将其加密插值为每秒 20 个点的光滑参考曲线。",
-        tech: "补齐当前车体原点 (0,0) 共 7 个时间节点 [0.0..3.0s]，经自然边界三次样条 CubicSpline 插值至 dt=0.05s（61 点），同步求导得连续切向速度与航向角。"
+        title: "规划参考路径（未来 3 秒平滑引导线）",
+        tag: "2Hz 路点 → 20Hz 三次样条",
+        desc: "多模态规划引擎先输出未来 3 秒的 6 个关键路点（每 0.5 秒一点），再将其平滑插值为高频连续引导线，供下游转向控制器平稳追踪，避免折线导致方向盘抖动。",
+        tech: "底层算法：补齐车体原点 (0,0) 共 7 个时间节点 [0.0..3.0s]，经自然边界三次样条 CubicSpline 插值加密至 20Hz (dt=0.05s，61 点)，同步求导得连续切向速度与航向角。"
       },
       mpc: {
-        title: "车辆运动学 MPC 跟踪轨迹",
+        title: "控车执行轨迹（运动学 MPC 跟踪）",
         tag: "纵横联合最优控制",
-        desc: "端到端规划输出的几何坐标未必满足车辆机械转向极限与轮胎抓地力约束。MPC（模型预测控制）在考虑车体运动学与物理红线的前提下，滚动求解出车辆真正能平稳开出来的最优控制轨迹。",
-        tech: "底层采用等效二自由度阿克曼单轨运动学方程（轴距 2.588m），L-BFGS-B 联合优化 6 步加速度 a∈[-5,+3]m/s² 与前轮转角 δ∈[-35°,+35°]，典型跟踪误差仅 2~4 mm。"
+        desc: "规划出的几何路径未必直接满足车辆转向极限与防侧滑约束。底盘控制器在严守车辆物理红线的前提下，滚动求解出车辆真正能平稳开出来的最优执行轨迹。",
+        tech: "底层算法：等效二自由度阿克曼单轨运动学模型（轴距 2.588m），L-BFGS-B 联合优化 6 步加速度 a∈[-5,+3]m/s² 与前轮转角 δ∈[-35°,+35°]，典型跟踪误差仅 2~4 mm。"
       },
       pure_pursuit: {
-        title: "Pure Pursuit 自适应前瞻目标点",
-        tag: "几何前瞻追踪",
-        desc: "模拟优秀驾驶员“低速看近、高速看远”的操控特性：按当前车速在 20Hz 参考曲线上动态挑出一个前方瞄准点，直接由圆弧几何算出瞬时前轮转向角。",
-        tech: "自适应前瞻距离 Ld = max(3.0, 0.8·v0)（如 v0=7.63 m/s 时 Ld=6.11m）；曲率 κ = 2·sin(α)/Ld，前轮转角 δ = arctan(κ·L)，乘 15:1 转向比得方向盘转角。"
+        title: "转向瞄准点（Pure Pursuit 前瞻目标）",
+        tag: "自适应几何前瞻",
+        desc: "模拟优秀驾驶员“低速看近、高速看远”的操控习惯：按当前车速在规划路径前方动态选定一个瞄准点，通过圆弧几何直接算出瞬时前轮转向角。",
+        tech: "底层算法：Pure Pursuit 纯跟踪；自适应前瞻距离 Ld = max(3.0, 0.8·v0)（如 v0=7.63 m/s 时 Ld=6.11m）；曲率 κ = 2·sin(α)/Ld，前轮转角 δ = arctan(κ·L)，乘 15:1 传动比得方向盘转角。"
       },
       gt: {
-        title: "人类真值 GT (仅离线对比)",
+        title: "人类参考轨迹（离线真值 GT）",
         tag: "OFFLINE REF ONLY",
-        desc: "实车路采数据中人类驾驶员当时真实驶过的未来 3 秒轨迹。在线推理阶段绝对不会喂给规划引擎，仅用于离线对比展示并核算 ADE / FDE 规划误差。",
-        tech: "勾选或取消左侧「离线对比模式」可随时显示/隐藏；ADE 为 6 个时刻平均欧氏误差，FDE 为 t=3.0s 终点误差。"
+        desc: "实车路采数据中人类驾驶员当时真实驶过的未来 3 秒轨迹。在线推理阶段绝对不会喂给规划引擎，仅用于离线直观对比并核算规划误差。",
+        tech: "底层定义：Ground Truth (GT)；勾选或取消左侧开关可随时叠加/隐藏；用于计算平均规划误差 (ADE) 与 3 秒终点误差 (FDE)。"
       },
-      prefill_logits: {
-        title: "首步输出置信度分布",
-        tag: "可解释性探针",
-        desc: "规划引擎融合全部 6 路视觉输入与自车动力学先验后，在首步解码时对结构化指令前缀的置信度排行，用于验证引擎是否稳定锁定标准轨迹输出协议。",
-        tech: "经领域适配的规划引擎首步格式锁定置信度通常 >99.9%，解析率 100%；未适配的通用底座则会发散为非结构化文本。"
+      ego_state: {
+        title: "当前车辆运动状态（支持反事实微调）",
+        tag: "运动学先验输入",
+        desc: "记录当前时刻车辆的速度、偏航转向快慢与全局速度分量，与 6 路相机画面一起送入规划引擎。您可直接修改车速或角速度，测试“如果此时车速更快/更慢，引擎会如何调整路径”。",
+        tech: "输入字段：speed_mps (v0)、yaw_rate_rad_s、全局 (vx, vy) 及导航意图 (FORWARD/LEFT/RIGHT)。"
       },
-      coord_contract: {
-        title: "双坐标系契约校验",
-        tag: "防 17 倍轴错配",
-        desc: "规划引擎直出轨迹为车体局部系 (coord0=前向 forward, coord1=左向 left)，直接送入 Pure Pursuit / MPC 控车；对接行业标准碰撞评测基准时需转置为 (-left, forward)。",
-        tech: "离线评测若漏做轴转置，碰撞评测误差会被误放大 17 倍（12.36m vs 0.49m）；本平台同时展示两套坐标供核验。"
-      },
-      friction_circle: {
-        title: "0.4g 侧向摩擦圆安全包络",
-        tag: "防侧滑红线",
-        desc: "车辆过弯产生的侧向离心加速度一旦超过干燥柏油路面轮胎附着舒适/安全极限（0.4g ≈ 3.92 m/s²），极易发生推头或甩尾失控。",
-        tech: "按 a_lat = v²·tan(δ)/L 逐时刻校验未来 3 秒全部 6 步，全部满足 |a_lat| ≤ 3.92 m/s² 且 a ∈ [-5, +3] m/s² 方可标记 SAFE PASS。"
-      },
-      can_frame: {
-        title: "底盘 CAN 总线控制帧",
-        tag: "执行器接口",
-        desc: "取 MPC 滚动优化解出的首帧（t=0）方向盘转角、油门踏板开度百分比、刹车压力百分比及安全包络标志，封装为可直接对接线控底盘的标准化控制报文。",
-        tech: "方向盘转角 = 前轮转角 δ × 15:1 传动比；正向加速度映射 throttle_pedal_pct，负向减速度映射 brake_pressure_pct。"
+      sotif_diag: {
+        title: "高级诊断 · 引擎切换与退化测试",
+        tag: "ISO 21448 SOTIF",
+        desc: "面向研发与安全评审的高级诊断入口：可切换不同代际规划引擎做对比，或人为注入相机遮挡、画面篡改等退化故障，检验系统的感知鲁棒性。",
+        tech: "对应 ISO 21448 (预期功能安全 SOTIF) 触发条件与传感器退化诊断；默认收起以保持主操作区简洁。"
       },
       ablation: {
-        title: "受控消融干预 (Ablation)",
+        title: "传感器退化模拟（受控消融）",
         tag: "视觉因果诊断",
-        desc: "保持车速等自车运动先验不变，仅破坏或替换 6 路相机图像，用来定量检验规划引擎究竟是“真看路况决策”还是“仅靠车速惯性外推”。",
-        tech: "swap 将 6 路图替换为 #172 真实街景（保持像素分布不变，仅改语义）；black 为全黑；drop_hints 删除车速与车辆状态先验。"
+        desc: "保持车速等自车状态不变，仅破坏或替换 6 路相机画面，用来检验规划引擎究竟是“真看路况做决策”还是“仅凭车速惯性盲推”。",
+        tech: "底层模式：none（全正常）；swap（将 6 路画面替换为 #172 常规街景，检验视觉响应）；black（六路全黑模拟相机失效）；drop_hints（屏蔽车速与姿态先验，纯视觉推理）。"
+      },
+      input_tensor: {
+        title: "多模态视觉与序列编码参数",
+        tag: "STAGE 1 TENSOR",
+        desc: "将 6 路环视高分辨率图像切分为标准视觉特征块，与当前车速、导航意图合并编码为统一输入序列，送入端到端规划引擎。",
+        tech: "input_ids / pixel_values 实时维度将在加载或推理完成后动态显示。"
+      },
+      cam_calib: {
+        title: "实车标定 3D→2D 路面投影",
+        tag: "K / R / t 透视标定",
+        desc: "利用实车前视相机的精确安装位置与镜头焦距参数，将车辆坐标系下的 3D 地面走廊严丝合缝地贴合到 2D 前视画面路面上。",
+        tech: "底层变换：使用每帧真实相机内参矩阵 K (3×3) 及外参旋转/平移矩阵 R/t (sensor2ego)，将地面点 (x_fwd, y_left, z=0) 投影至 1600×900 像素平面。"
+      },
+      ade_fde: {
+        title: "规划精度指标（ADE / FDE）",
+        tag: "开环误差参考",
+        desc: "衡量规划路径与人类驾驶员实际行驶轨迹的贴合程度：平均规划误差越小说明全程越贴合，3 秒终点误差越小说明远端方向判断越准。",
+        tech: "ADE (Average Displacement Error) = 未来 0.5s~3.0s 共 6 个路点的平均欧氏距离；FDE (Final Displacement Error) = 第 6 点 (t=3.0s) 的终点欧氏距离。"
+      },
+      prefill_logits: {
+        title: "首步格式锁定置信度 (Top-5)",
+        tag: "可解释性探针",
+        desc: "规划引擎看完 6 路画面与车速后，在输出第一个字符时对标准轨迹协议前缀的把握程度，用于验证引擎是否稳定输出合法轨迹。",
+        tech: "经领域适配的规划引擎首步格式锁定置信度通常 >99.9%，解析成功率 100%；未适配通用底座则会发散为自然语言。"
+      },
+      coord_contract: {
+        title: "双坐标系对齐校验",
+        tag: "防 17 倍轴错配",
+        desc: "规划引擎直出的轨迹采用车体局部系（前向、左向），直接供线控转向使用；对接行业离线评测基准时需做一次标准轴转置对齐。",
+        tech: "车体局部系 (forward, left) → 评测基准系 (-left, forward)；离线评测若漏做转置，误差会被误放大 17 倍（12.36m vs 0.49m）。"
+      },
+      control_pipeline: {
+        title: "底盘线控执行与指令输出链路",
+        tag: "PLANNING → CONTROL → CAN",
+        desc: "将规划出的未来 3 秒路径转化为汽车方向盘、油门和刹车能直接执行的连续控制指令，并在下发前逐帧校验防侧滑与转向物理边界。",
+        tech: "完整链路：20Hz 三次样条 (CubicSpline) → 自适应前瞻跟踪 (Pure Pursuit) → 纵横联合运动学最优控制 (MPC / L-BFGS-B) → CAN 总线执行报文。"
+      },
+      friction_circle: {
+        title: "过弯侧向加速度与 0.4g 防侧滑红线",
+        tag: "防侧滑安全边界",
+        desc: "车辆过弯产生的离心甩力一旦超过干燥柏油路面轮胎线性抓地极限（0.4g ≈ 3.92 m/s²），极易发生推头或甩尾失控。",
+        tech: "底层公式：a_lat = v²·tan(δ)/L，逐时刻校验未来 3 秒全部 6 步，全部满足 |a_lat| ≤ 3.92 m/s² 且 a ∈ [-5, +3] m/s² 标记通过。"
+      },
+      can_frame: {
+        title: "底盘线控指令报文 (CAN)",
+        tag: "执行器下发接口",
+        desc: "取最优控制器解出的当前时刻（t=0）方向盘转角、油门开度和制动压力，打包为可直接下发至汽车线控底盘的标准控制帧。",
+        tech: "方向盘转角 = 前轮转角 δ × 15:1 转向传动比；正加速度映射 throttle_pedal_pct，负减速度映射 brake_pressure_pct。"
       },
       btn_infer: {
         title: "执行端到端推理与控车（单次闭环）",
         tag: "POST /api/infer · ~6.8s",
-        desc: "使用当前选中的 1 个引擎版本 + 当前 1 组图像/消融条件（或您微调后的车速/上传的 6 图），在 GPU 上运行 1 次完整四阶段闭环，刷新整个驾驶舱。",
-        tech: "若切换了引擎版本会自动完成权重热加载（额外 ~2s），随后完成结构化轨迹解码、3D 走廊投影与 MPC 求解。"
+        desc: "基于当前选中的场景/上传的 6 路图像与当前车辆运动状态，在 GPU 上运行 1 次完整端到端闭环，同步刷新全驾驶舱与平稳性核验表。",
+        tech: "如需切换引擎版本或测试相机遮挡/篡改退化，可展开下方「高级诊断」抽屉后再次执行。"
       },
-      btn_compare: {
-        title: "一键实测 v2.0 vs v1.0 视觉灵敏度对照",
-        tag: "POST /api/compare_grounding · ~35s",
-        desc: "视觉因果鲁棒性核心对照实验：对当前场景自动切换两代引擎并分别跑原图 (none) 与跨场景换图 (swap #172)，共执行 4 轮 GPU 推理。",
-        tech: "量化输出 v1.0 基线版与 v2.0 视觉增强版的换图平均轨迹偏移 Δ_swap 及灵敏度提升倍数（典型弯道 #35 实测 0.015m vs 0.263m，提升 17.51×）。"
+      iso_compliance: {
+        title: "行驶平稳性与物理限值核验",
+        tag: "UN R79 / ISO 11270 / ISO 15622",
+        desc: "摒弃主观“打分”，全部 6 项核验均严格锚定公开国际车辆法规与物理动力学限值，直接给出实测值、限值与安全裕度（仅输出 PASS/WARN，不做量产认证背书）。",
+        tech: "横向对标 UN R79 (ACSF) 与 ISO 11270 (LKA)；纵向对标 ISO 15622 (ACC)；退化诊断覆盖 ISO 21448 (SOTIF)。"
+      },
+      chk_un_r79_alat: {
+        title: "过弯侧向舒适度（自动转向侧向包络）",
+        tag: "UN R79 / ISO 11270",
+        desc: "检验过弯时的离心侧向加速度是否平缓舒适，避免乘员身体被猛烈甩向车门。",
+        tech: "底层指标：未来 3 秒最大横向加速度 max|a_lat| = max|v²·tan(δ)/L|，法规限值 ≤ 3.00 m/s²（UN R79 ACSF / ISO 11270 LKA）。"
+      },
+      chk_friction_04g: {
+        title: "防侧滑抓地安全（0.4g 侧向摩擦圆）",
+        tag: "轮胎线性抓地边界",
+        desc: "检验车辆过弯离心力是否严格停留在干地轮胎稳定抓地范围内，留足雨雪/湿滑路面的防失控安全余量。",
+        tech: "底层指标：max|a_lat| ≤ 0.4g (3.92 m/s²)，处于乘用车轮胎侧偏刚度线性区。"
+      },
+      chk_iso15622_accel: {
+        title: "加速与制动幅度（纵向控制包络）",
+        tag: "ISO 15622 (ACC)",
+        desc: "检验车辆提速是否温和、刹车是否突兀，防止出现无故急加速或“点头式”重刹。",
+        tech: "底层指标：未来 3 秒纵向加速度区间 [a_min, a_max]，参考包络 [-5.00, +3.00] m/s²（对标 ISO 15622 自适应巡航控制范围）。"
+      },
+      chk_iso15622_jerk: {
+        title: "行驶平顺度（纵向加加速度 Jerk）",
+        tag: "ISO 15622 防顿挫",
+        desc: "衡量油门与刹车切换时的顿挫感（加速度变化快慢），数值越小乘坐越像经验丰富的专职司机，不易晕车。",
+        tech: "底层指标：纵向 Jerk = |Δa / Δt|（Δt=0.5s），舒适参考限值 ≤ 3.00 m/s³。"
+      },
+      chk_steer_kinematics: {
+        title: "转向幅度与快慢（执行器物理约束）",
+        tag: "阿克曼转向限位",
+        desc: "检验规划路径所需的车轮打角与打方向速度是否超出机械限位或转向电机响应能力，杜绝“猛打方向”。",
+        tech: "底层指标：最大前轮转角 |δ| ≤ 35°（方向盘 ±525°）且前轮角速率 |Δδ/Δt| ≤ 30°/s。"
+      },
+      chk_mpc_consistency: {
+        title: "规划与控车吻合度（跟踪一致性）",
+        tag: "运动学可执行残差",
+        desc: "检验上游 AI 规划的路径与下游底盘实际能平稳开出来的路径是否高度一致，误差越小说明规划路径越符合物理规律。",
+        tech: "底层指标：MPC 6 步跟踪平均欧氏残差 mean||p_mpc - p_plan||，工程一致性限值 ≤ 150.0 mm（典型值仅 2~4 mm）。"
       }
     };
 

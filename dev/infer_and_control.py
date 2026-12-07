@@ -316,6 +316,92 @@ def project_trajectory_to_cam_front(
     }
 
 
+def compute_compliance_audit(
+    mpc_rows: List[Dict[str, Any]],
+    mean_track_err_m: float,
+    dt_wp: float = 0.5,
+) -> Dict[str, Any]:
+    """对标 UN R79 / ISO 11270 / ISO 15622 计算 6 项客观运动学与舒适度合规核验指标（无主观打分）。"""
+    accels = [float(r["accel_mps2"]) for r in mpc_rows]
+    deltas_deg = [float(r["delta_deg"]) for r in mpc_rows]
+    a_lats = [abs(float(r["a_lat_mps2"])) for r in mpc_rows]
+
+    max_alat = max(a_lats) if a_lats else 0.0
+    min_a = min(accels) if accels else 0.0
+    max_a = max(accels) if accels else 0.0
+    max_delta = max((abs(d) for d in deltas_deg), default=0.0)
+    jerks = [abs(accels[i + 1] - accels[i]) / dt_wp for i in range(len(accels) - 1)]
+    max_jerk = max(jerks) if jerks else 0.0
+    steer_rates = [abs(deltas_deg[i + 1] - deltas_deg[i]) / dt_wp for i in range(len(deltas_deg) - 1)]
+    max_steer_rate = max(steer_rates) if steer_rates else 0.0
+
+    checks = [
+        {
+            "key": "un_r79_alat",
+            "name": "过弯侧向舒适度",
+            "standard": "UN R79 / ISO 11270",
+            "measured": f"{max_alat:.2f} m/s²",
+            "limit": "≤ 3.00 m/s²",
+            "pass": bool(max_alat <= 3.00),
+            "margin_pct": round(max(0.0, (1.0 - max_alat / 3.00) * 100.0), 1),
+        },
+        {
+            "key": "friction_04g",
+            "name": "防侧滑抓地安全",
+            "standard": "0.4g 侧向摩擦圆",
+            "measured": f"{max_alat:.2f} m/s²",
+            "limit": "≤ 3.92 m/s²",
+            "pass": bool(max_alat <= 3.92),
+            "margin_pct": round(max(0.0, (1.0 - max_alat / 3.92) * 100.0), 1),
+        },
+        {
+            "key": "iso15622_accel",
+            "name": "加速与制动幅度",
+            "standard": "ISO 15622 (ACC)",
+            "measured": f"[{min_a:+.2f}, {max_a:+.2f}] m/s²",
+            "limit": "[-5.00, +3.00] m/s²",
+            "pass": bool(min_a >= -5.00 and max_a <= 3.00),
+            "margin_pct": round(max(0.0, (1.0 - max(abs(min(0.0, min_a)) / 5.0, max(0.0, max_a) / 3.0)) * 100.0), 1),
+        },
+        {
+            "key": "iso15622_jerk",
+            "name": "行驶平顺度（防顿挫）",
+            "standard": "ISO 15622 舒适参考",
+            "measured": f"{max_jerk:.2f} m/s³",
+            "limit": "≤ 3.00 m/s³",
+            "pass": bool(max_jerk <= 3.00),
+            "margin_pct": round(max(0.0, (1.0 - max_jerk / 3.00) * 100.0), 1),
+        },
+        {
+            "key": "steer_kinematics",
+            "name": "转向幅度与快慢",
+            "standard": "阿克曼执行器约束",
+            "measured": f"{max_delta:.2f}° / {max_steer_rate:.1f}°/s",
+            "limit": "≤ 35° / ≤ 30°/s",
+            "pass": bool(max_delta <= 35.0 and max_steer_rate <= 30.0),
+            "margin_pct": round(max(0.0, (1.0 - max(max_delta / 35.0, max_steer_rate / 30.0)) * 100.0), 1),
+        },
+        {
+            "key": "mpc_consistency",
+            "name": "规划与控车吻合度",
+            "standard": "运动学跟踪一致性",
+            "measured": f"{mean_track_err_m * 1000.0:.1f} mm",
+            "limit": "≤ 150.0 mm",
+            "pass": bool(mean_track_err_m <= 0.15),
+            "margin_pct": round(max(0.0, (1.0 - mean_track_err_m / 0.15) * 100.0), 1),
+        },
+    ]
+    n_pass = sum(1 for c in checks if c["pass"])
+    return {
+        "n_pass": n_pass,
+        "n_total": len(checks),
+        "all_pass": bool(n_pass == len(checks)),
+        "max_jerk_mps3": round(max_jerk, 3),
+        "max_steer_rate_dps": round(max_steer_rate, 2),
+        "checks": checks,
+    }
+
+
 def compute_control_and_projection(
     pred_fl: np.ndarray,
     speed_mps: float,
@@ -334,6 +420,8 @@ def compute_control_and_projection(
     mpc_rows, can_packet = evaluate_safety_and_can(
         states, accels, deltas, steer_ratio=steer_ratio, wheelbase=wheelbase
     )
+    mean_err = float(track_err.mean())
+    compliance_audit = compute_compliance_audit(mpc_rows, mean_track_err_m=mean_err)
 
     cam_front_proj = project_trajectory_to_cam_front(
         waypoints_fl=pred_fl,
@@ -362,10 +450,11 @@ def compute_control_and_projection(
         },
         "mpc": {
             "success": bool(opt_res.success),
-            "mean_track_err_m": round(float(track_err.mean()), 4),
+            "mean_track_err_m": round(mean_err, 4),
             "steps": mpc_rows,
         },
         "can_packet": can_packet,
+        "compliance_audit": compliance_audit,
     }
 
 
